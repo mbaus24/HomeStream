@@ -1,0 +1,147 @@
+services:
+  homestream:
+    image: python:3.11-slim
+    user: "950:950"
+    working_dir: /opt/homestream/app
+    command: ["python3", "-Bu", "server.py"]
+    restart: unless-stopped
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    pids_limit: 128
+    environment:
+      HOMESTREAM_WEB_MODULES: "invidious,privch"
+      HOMESTREAM_BIND: 0.0.0.0
+      HOMESTREAM_ORIGIN: http://192.168.1.10:8772
+      HOMESTREAM_JELLYFIN_URL: http://192.168.1.10:8096
+      HOMESTREAM_COOKIE_NAME: homestream_docker_session
+      HOMESTREAM_SESSION_DB: /var/lib/homestream/sessions/jellyfin.sqlite3
+      HOMESTREAM_SHARE_STATE: /var/lib/homestream/sessions/youtube-phone.sha256
+      SIDEE_STATE_DIR: /var/lib/homestream/vidaa
+      HOMESTREAM_REMOTE_VENDOR: /opt/homestream/vendor
+    ports:
+      - "192.168.1.10:8772:8771"
+    volumes:
+      - type: bind
+        source: /mnt/tank/homestream/app/home
+        target: /opt/homestream/app
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /mnt/tank/homestream/vendor
+        target: /opt/homestream/vendor
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /mnt/tank/homestream/config/vidaa
+        target: /var/lib/homestream/vidaa
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /mnt/tank/homestream/config/sessions
+        target: /var/lib/homestream/sessions
+        bind:
+          create_host_path: false
+    tmpfs:
+      - /tmp:mode=1777,size=16m
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8771/health', timeout=3).close()"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "3"
+  wake:
+    image: python:3.11-slim
+    user: "950:950"
+    working_dir: /opt/homestream
+    command: ["python3", "-Bu", "deploy/launch-on-wake.py", "--launch", "--port", "8772"]
+    depends_on:
+      homestream:
+        condition: service_healthy
+    restart: unless-stopped
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 96m
+    pids_limit: 32
+    environment:
+      SIDEE_STATE_DIR: /var/lib/homestream/vidaa
+      HOMESTREAM_REMOTE_VENDOR: /opt/homestream/vendor
+    volumes:
+      - type: bind
+        source: /mnt/tank/homestream/app/home
+        target: /opt/homestream/app/home
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /mnt/tank/homestream/deploy/launch-on-wake.py
+        target: /opt/homestream/deploy/launch-on-wake.py
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /mnt/tank/homestream/vendor
+        target: /opt/homestream/vendor
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /mnt/tank/homestream/config/vidaa
+        target: /var/lib/homestream/vidaa
+        bind:
+          create_host_path: false
+    tmpfs:
+      - /tmp:mode=1777,size=16m
+    logging:
+      driver: json-file
+      options:
+        max-size: "1m"
+        max-file: "2"
+
+  backup:
+    image: python:3.11-slim
+    user: "950:950"
+    working_dir: /opt/homestream
+    command: ["python3", "-Bu", "deploy/backup-project.py", "schedule", "/archives"]
+    restart: unless-stopped
+    init: true
+    read_only: true
+    network_mode: none
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 96m
+    pids_limit: 24
+    volumes:
+      - type: bind
+        source: ~/homestream
+        target: /opt/homestream
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /mnt/tank/homestream/config/vidaa
+        target: /opt/homestream/config/vidaa
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /mnt/tank/homestream/config/archives-projet
+        target: /archives
+        bind:
+          create_host_path: false
+    logging:
+      driver: json-file
+      options:
+        max-size: "1m"
+        max-file: "2"

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Médiathèque · HomeStream</title>
+<link rel="stylesheet" href="/screen.css">
+<script src="/remote.js" defer></script>
+<script src="/catalog.js" defer></script>
+</head>
+<body>
+<main>
+<a href="/">Retour à HomeStream</a>
+<h1>Médiathèque</h1>
+<p id="connection" role="status"></p>
+<button id="pair" type="button">Associer mon compte Jellyfin</button>
+<a href="http://192.168.1.10:8096/web/index.html">Ouvrir Jellyfin</a>
+<form id="search" hidden>
+<label for="query">Rechercher un film ou une série</label>
+<input id="query" type="search" maxlength="100">
+<button type="submit">Rechercher</button>
+</form>
+<div id="results"></div>
+<button id="disconnect" type="button" hidden>Déconnecter le catalogue</button>
+</main>
+</body>
+</html>

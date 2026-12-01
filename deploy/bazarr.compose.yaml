@@ -1,0 +1,33 @@
+services:
+  bazarr:
+    image: lscr.io/linuxserver/bazarr:latest
+    restart: unless-stopped
+    mem_limit: 768m
+    cpus: 1.0
+    environment:
+      PUID: "568"
+      PGID: "568"
+      TZ: Europe/Paris
+    ports:
+      - "192.168.1.10:6767:6767"
+    volumes:
+      - type: bind
+        source: /mnt/tank/homestream/config/bazarr
+        target: /config
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /mnt/tank/media/tv
+        target: /media/tv
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /mnt/tank/media/movies
+        target: /media/movies
+        bind:
+          create_host_path: false
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"

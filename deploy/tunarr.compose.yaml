@@ -1,0 +1,11 @@
+services:
+  tunarr:
+    image: chrisbenincasa/tunarr:latest
+    restart: unless-stopped
+    ports: ["192.168.1.10:8000:8000"]
+    volumes: ["tunarr_data:/config/tunarr"]
+    environment:
+      TZ: Europe/Paris
+      LOG_LEVEL: INFO
+volumes:
+  tunarr_data:

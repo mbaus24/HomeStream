@@ -1,0 +1,123 @@
+
+/* Mode salon Invidious. */
+body.homestream-cinema { overflow: hidden; background: #07090d; }
+.homestream-cinema #player-container {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  background: #07090d;
+  outline: none !important;
+}
+.homestream-cinema #player-container > .video-js {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+}
+.homestream-cinema #player-container video { width: 100%; height: 100%; object-fit: contain; }
+.homestream-cinema #player-container .vjs-poster { background-size: contain; }
+.homestream-cinema #player-container .vjs-control-bar,
+.homestream-cinema #player-container .vjs-big-play-button,
+.homestream-cinema #player-container .vjs-error-display { display: none !important; }
+.salon-toolbar, .salon-message { box-sizing: border-box; color: #f5f7ff; }
+.salon-toolbar[hidden], .salon-message[hidden], .salon-reopen[hidden] { display: none !important; }
+.salon-toolbar {
+  position: absolute; z-index: 30; left: 0; right: 0; bottom: 0;
+  display: grid; gap: .75rem;
+  padding: 1.25rem clamp(.9rem, 4vw, 5rem) clamp(.85rem, 3vh, 2rem);
+  background: linear-gradient(transparent, #101722 48%);
+}
+.salon-toolbar progress { width: 100%; height: .4rem; accent-color: #ffdb64; }
+.salon-buttons { display: flex; flex-wrap: wrap; gap: .7rem; }
+.salon-buttons button, .salon-reopen {
+  min-height: 2.6rem; padding: .45rem .9rem;
+  border: 1px solid #788aa6; border-radius: .45rem;
+  color: #f5f7ff; background: #24344e;
+  font: 600 clamp(.95rem, 1.4vw, 1.45rem) system-ui, sans-serif; cursor: pointer;
+}
+.salon-reopen { margin: .4rem 1rem; }
+.salon-message {
+  position: absolute; z-index: 30; top: 1rem; left: 1rem; right: 1rem;
+  width: fit-content; max-width: calc(100% - 2rem);
+  margin: 0; padding: .55rem .8rem; border-radius: .4rem;
+  background: #101722; font: 500 clamp(1rem, 1.4vw, 1.4rem) system-ui, sans-serif;
+}
+
+/* Commandes de projection : surface et focus lisibles à distance. */
+.salon-toolbar {
+  justify-items: center; gap: clamp(.65rem, 1.5vh, 1.2rem);
+  padding: 2.45rem clamp(.9rem, 4vw, 5rem) clamp(1rem, 4vh, 3rem);
+  background: linear-gradient(to bottom, transparent, #070b13ee 50%, #070b13);
+}
+.salon-toolbar progress {
+  width: min(100%, 66rem); height: .42rem;
+  border: 0; border-radius: 1rem; overflow: hidden; accent-color: #9beee2;
+}
+.salon-buttons {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(.55rem, 1.15vw, 1rem); width: min(100%, 66rem);
+}
+.salon-buttons button, .salon-reopen {
+  display: inline-flex; justify-content: center; align-items: center; gap: .65em;
+  min-height: clamp(2.85rem, 6vh, 4.4rem); padding: .62rem .85rem;
+  border: 1px solid #7190b0; border-radius: .75rem;
+  color: #f5f7ff; background: #19283c;
+  font: 650 clamp(.95rem, 1.35vw, 1.5rem) / 1.12 system-ui, sans-serif;
+  text-align: center;
+}
+.salon-buttons button:hover, .salon-reopen:hover { background: #293f5c; }
+.salon-buttons [data-control=play] {
+  color: #0d2426; background: #b7f0e8; border-color: #b7f0e8;
+}
+.salon-buttons [data-control=play]:hover { background: #d0faf3; }
+.salon-buttons button:focus, .salon-reopen:focus {
+  outline: 3px solid #ffdb64 !important; outline-offset: 3px;
+  box-shadow: 0 0 0 3px #0e1826 !important;
+}
+.salon-buttons button::before {
+  content: ""; display: block; flex: 0 0 .92em; width: .92em; height: .92em;
+  box-sizing: border-box;
+}
+.salon-buttons [data-control=back]::before {
+  background: currentColor;
+  clip-path: polygon(0 50%, 43% 8%, 56% 21%, 33% 42%, 100% 42%, 100% 58%, 33% 58%, 56% 79%, 43% 92%);
+}
+.salon-buttons [data-control=play]::before {
+  background: currentColor; clip-path: polygon(20% 4%, 96% 50%, 20% 96%);
+}
+.salon-buttons [data-control=play][data-playing=true]::before {
+  clip-path: none;
+  background: linear-gradient(to right, transparent 16%, currentColor 16% 40%, transparent 40% 60%, currentColor 60% 84%, transparent 84%);
+}
+.salon-buttons [data-control=fullscreen]::before {
+  border: 2px solid currentColor; border-radius: .15em;
+}
+.salon-buttons [data-control=details]::before {
+  background:
+    linear-gradient(currentColor 0 0) left 18% / 100% 2px,
+    linear-gradient(currentColor 0 0) left center / 100% 2px,
+    linear-gradient(currentColor 0 0) left 82% / 66% 2px;
+  background-repeat: no-repeat;
+}
+@media (max-width: 680px) {
+  .salon-buttons { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Barre de lecture utilisable au clic et à la télécommande. */
+.salon-toolbar .salon-seek {
+  appearance: none; flex: 1 1 auto; min-width: 0; width: min(100%,66rem);
+  margin: 0; height: 1.65rem; border: 0; border-radius: .6rem; cursor: pointer;
+  background: linear-gradient(90deg,#9beee2 0 var(--played,0%),#3c4755 var(--played,0%) 100%) center / 100% .42rem no-repeat;
+}
+.salon-seek::-webkit-slider-thumb {
+  appearance: none; width: .9rem; height: .9rem; border-radius: 50%; background: #e7fff9;
+}
+.salon-seek::-moz-range-thumb {
+  width: .9rem; height: .9rem; border: 0; border-radius: 50%; background: #e7fff9;
+}
+.salon-seek:focus-visible { outline: 3px solid #ffdb64; outline-offset: 3px; }

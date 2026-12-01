@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>État des services · HomeStream</title>
+<link rel="stylesheet" href="/screen.css?v=etat">
+<script src="/status.js" defer></script>
+<script src="/remote.js?v=reprise" defer></script>
+</head>
+<body class="launcher service-status">
+<main>
+  <header><h1>État des services</h1></header>
+  <nav aria-label="Actions">
+    <a data-initial-focus href="/">Retour à l’accueil</a>
+    <button id="refresh-services" type="button">Actualiser</button>
+  </nav>
+  <p id="status" role="status"></p>
+  <ul id="service-results" class="cards"></ul>
+  <noscript>Activer JavaScript pour vérifier les services.</noscript>
+</main>
+</body>
+</html>

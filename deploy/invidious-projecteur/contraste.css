@@ -1,0 +1,111 @@
+/* HomeStream: lisibilite en projection et selection au clavier. */
+body.dark-theme { background: #111722; color: #f5f7ff; }
+.dark-theme :is(a, summary, .simulated_a, .pure-menu-heading) { color: #f5f7ff; }
+.dark-theme :is(a, summary, .simulated_a):is(:hover, :focus) { color: #c8dfff; }
+.dark-theme .video-card-row.flexible { color: #d9e2f2; }
+.dark-theme .length { background: #101522; color: #fff; }
+.dark-theme .searchbar input { background: #222d40; color: #f5f7ff; border: 1px solid #8ca1c2; }
+.dark-theme .searchbar input::placeholder { color: #c0cee5; opacity: 1; }
+.dark-theme .pure-button-secondary { background: #24344e; color: #f5f7ff; }
+.dark-theme :is(.pure-button-primary, .pure-button-secondary):is(:hover, :focus) {
+  color: #111722 !important;
+  background: #d3e4ff !important;
+  border-color: #d3e4ff !important;
+}
+:is(a, button, input, select, summary, [tabindex]):focus-visible {
+  outline: 3px solid #ffdb64 !important;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 5px #27324a !important;
+}
+a[href^="/channel/"][href$="/shorts"],
+a[href^="/channel/"][href*="/shorts?"],
+.homestream-short-card { display: none !important; }
+
+/* Retour vers le lanceur depuis Invidious. */
+#contents .homestream-back {
+  display: inline-block;
+  margin: .5rem 1rem .25rem;
+  padding: .5rem .8rem;
+  border: 1px solid #607696;
+  border-radius: .4rem;
+  text-decoration: none;
+}
+.dark-theme #contents .homestream-back { background: #24344e; color: #f5f7ff; }
+
+.homestream-brief-card { display: none !important; }
+
+body.homestream-list {
+  color-scheme: dark;
+  color: #f7f3fa;
+  background: radial-gradient(ellipse at 90% 0%, #38213d, transparent 56%), #121019;
+  font-family: system-ui, sans-serif;
+}
+.homestream-list #contents {
+  width: min(94%, 96rem);
+  margin: 0 auto;
+  padding: clamp(1.05rem, 3vw, 3rem) 0;
+}
+.homestream-list :is(a, summary, .simulated_a, .pure-menu-heading) { color: #f7f3fa; }
+.homestream-list .navbar { margin: 0 0 1.15rem; align-items: center; gap: .75rem; }
+.homestream-list .navbar > div:has(.index-link),
+.homestream-list .user-field > div:has(#toggle_theme),
+.homestream-list .icon-buttons,
+.homestream-list .video-card-row:has(.video-data) { display: none !important; }
+.homestream-list .navbar .searchbar { flex: 1 1 18rem; width: auto; min-width: 0; }
+.homestream-list .navbar .user-field { flex: 0 1 auto; width: auto; display: flex; flex-wrap: wrap; }
+.homestream-list .navbar .user-field > div { width: auto; }
+.homestream-list .navbar .searchbar input {
+  min-height: 3rem;
+  color: #fff;
+  background: #282333;
+  border: 1px solid #8a7896;
+  border-radius: .65rem;
+}
+.homestream-list #searchbutton { color: #fff; }
+.homestream-list #contents .homestream-list-nav {
+  display: flex; flex-wrap: wrap; gap: .55rem;
+  margin-bottom: clamp(.85rem, 2vh, 1.35rem);
+}
+.homestream-list #contents .homestream-list-nav a {
+  margin: 0;
+  padding: .62rem 1rem;
+  border-radius: .65rem;
+  border: 1px solid #80678f;
+  background: #292131;
+  color: #f7f3fa;
+  font-weight: 650;
+  text-decoration: none;
+}
+.homestream-list #contents .homestream-list-nav a[aria-current] {
+  background: #63334f;
+  border-color: #b985a8;
+}
+.homestream-list #filters { margin: 0 0 1rem; color: #e7d6e8; }
+.homestream-list #filters summary { width: fit-content; padding: .35rem .65rem; }
+.homestream-list #filters-box {
+  background: #272032; color: #f7f3fa;
+  border-radius: .65rem; padding: .8rem;
+}
+.homestream-list #contents .pure-g:has(> .pure-u-md-1-4) {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  gap: clamp(.8rem, 1.35vw, 1.4rem);
+}
+.homestream-list #contents .pure-g > .pure-u-md-1-4 {
+  width: auto;
+  min-width: 0;
+}
+.homestream-list #contents .pure-g > .pure-u-md-1-4 > .h-box {
+  box-sizing: border-box;
+  height: 100%;
+  padding: .7rem;
+  border: 1px solid #604b6c;
+  border-radius: .9rem;
+  background: #231d2b;
+}
+.homestream-list .thumbnail { border-radius: .58rem; }
+.homestream-list .video-card-row { margin: .52rem .05rem; }
+.homestream-list .video-card-row p { margin: 0; overflow-wrap: anywhere; }
+.homestream-list .video-card-row .channel-name { color: #d3bfd7; }
+.homestream-list .video-card-row:has(.channel-name) a { font-size: .88rem; }
+.homestream-list footer { color: #d3bfd7; }

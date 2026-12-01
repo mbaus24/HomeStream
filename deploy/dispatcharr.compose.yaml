@@ -1,0 +1,13 @@
+services:
+  dispatcharr:
+    image: ghcr.io/dispatcharr/dispatcharr:latest
+    restart: unless-stopped
+    ports: ["192.168.1.10:9191:9191"]
+    volumes: ["dispatcharr_data:/data"]
+    environment:
+      DISPATCHARR_ENV: aio
+      REDIS_HOST: localhost
+      CELERY_BROKER_URL: redis://localhost:6379/0
+      DISPATCHARR_LOG_LEVEL: info
+volumes:
+  dispatcharr_data:

@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HomeStream · Mode salon</title><link rel="stylesheet" href="/screen.css">
+<script src="/remote.js?v=salon-hub" defer></script></head>
+<body class="launcher launcher-projector"><main>
+<h1>HomeStream</h1>
+<button type="button" id="start" data-app="/api/live/salon" data-initial-focus>Ouvrir en mode salon</button>
+<p id="status" role="status"></p><a href="/?salon=1&amp;direct=1">Ouvrir la page</a>
+</main><script>
+document.addEventListener('DOMContentLoaded', () => {
+  function start() {
+    document.querySelector('#start').click();
+  }
+  if (document.prerendering) {
+    document.addEventListener('prerenderingchange', start, { once: true });
+  } else {
+    start();
+  }
+});
+</script></body></html>

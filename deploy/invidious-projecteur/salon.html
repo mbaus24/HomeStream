@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YouTube · HomeStream</title>
+<style>
+:root{color-scheme:dark;font:100% system-ui,sans-serif;background:#121019;color:#f7f3fa}
+body{margin:0;background:radial-gradient(ellipse at 90% 0%,#38213d,transparent 58%)}
+main{width:min(94%,96rem);min-height:100vh;box-sizing:border-box;margin:auto;padding:clamp(1.05rem,3vw,3rem) 0}
+header,nav,form{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap}
+header{justify-content:space-between;margin-bottom:clamp(1rem,2.4vw,2.2rem)}
+h1{font-size:clamp(2rem,4vw,4rem);line-height:1.04;letter-spacing:-.05em;margin:0}
+form{margin-bottom:clamp(1rem,2.4vw,2rem)}
+a{color:inherit;text-decoration:none}
+button,input,nav a,#action{min-height:2.9rem;font:inherit;font-weight:650;color:inherit;background:#292131;border:1px solid #80678f;border-radius:.65rem;box-sizing:border-box;padding:.65rem 1rem}
+input{flex:1 1 16rem;min-width:0;max-width:36rem}
+input::placeholder{color:#d3bfd7}
+button,#action{background:#63334f;cursor:pointer}
+:is(a,button,input):focus{outline:4px solid #ffe080;outline-offset:3px}
+#status{color:#e7d6e8}
+#action{display:inline-block}
+#videos{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,16rem),1fr));gap:clamp(.8rem,1.35vw,1.4rem)}
+.video{display:block;min-width:0;background:#231d2b;border:1px solid #604b6c;border-radius:.9rem;overflow:hidden}
+.video:hover,.video:focus{border-color:#b985a8;background:#2e2437}
+.preview{display:grid;place-items:end;aspect-ratio:16/9;background:#3a2a3a}
+.preview img,.duration{grid-area:1/1}
+.preview img{width:100%;height:100%;object-fit:cover}
+.duration{z-index:1;margin:.45rem;padding:.15rem .45rem;border-radius:.3rem;background:#140f17;font-size:.82rem;font-weight:700}
+.caption{display:block;padding:.76rem .8rem .85rem}
+.caption strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;line-height:1.3}
+.caption small{display:block;margin-top:.35rem;color:#d3bfd7;overflow-wrap:anywhere}
+#channels{margin:0 0 1.25rem}
+#channel-heading{width:fit-content;padding:.6rem 1rem;border:1px solid #80678f;border-radius:.65rem;cursor:pointer}
+#channel-list{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,14rem),1fr));gap:.5rem}
+#channel-list a{display:block;padding:.45rem .6rem;border-radius:.45rem;background:#231d2b;overflow-wrap:anywhere}
+summary:focus{outline:4px solid #ffe080;outline-offset:3px}
+#hints{display:flex;flex-wrap:wrap;justify-content:center;gap:.55rem 1.6rem;margin:1.6rem 0 .4rem;color:#d3bfd7;font-size:clamp(.82rem,1.05vw,1rem)}
+#hints span{display:flex;align-items:center;gap:.5rem}
+#hints i{display:inline-block;width:.95em;height:.95em;border-radius:50%}
+#hints .red{background:#e0435a}#hints .green{background:#39b54a}#hints .yellow{background:#f4c430}#hints .blue{background:#3b82f6}
+#remote-help{border:1px solid #80678f;border-radius:1rem;background:#1c1724;color:inherit;padding:clamp(1.2rem,2.5vw,2rem);width:min(92%,36rem)}
+#remote-help::backdrop{background:#0b0810d9}
+#remote-help h2{margin:0 0 .9rem;font-size:clamp(1.3rem,2.2vw,1.8rem)}
+#remote-help dl{display:grid;grid-template-columns:auto 1fr;gap:.55rem 1.1rem;margin:0 0 1.3rem}
+#remote-help dt{font-weight:750;color:#ffe080}
+#remote-help dd{margin:0}
+#remote-help button{width:100%}
+[hidden]{display:none!important}
+</style></head><body>
+<main>
+<header><h1 id="heading">Pour toi</h1><nav aria-label="YouTube">
+<a id="home" href="http://192.168.1.10:8772/?salon=1&amp;direct=1">HomeStream</a>
+<a id="subscriptions" href="/salon.html?abonnements=1">Abonnements</a>
+</nav></header>
+<form id="search" role="search" action="/search">
+<input id="query" name="q" type="search" aria-label="Rechercher sur YouTube" placeholder="Rechercher sur YouTube" required>
+<button id="search-button">Rechercher</button>
+</form>
+<p id="status" role="status">Chargement des recommandations…</p>
+<a id="action" hidden></a>
+<details id="channels" hidden><summary id="channel-heading">Chaînes suivies</summary><ul id="channel-list"></ul></details>
+<div id="videos"></div>
+<p id="hints" aria-hidden="true">
+<span><i class="red"></i>Accueil</span><span><i class="green"></i>Abonnements</span><span><i class="yellow"></i>Recherche</span><span><i class="blue"></i>Aide</span>
+</p>
+<dialog id="remote-help" aria-labelledby="help-title">
+<h2 id="help-title">Télécommande</h2>
+<dl>
+<dt>Flèches</dt><dd>Déplacer la sélection</dd>
+<dt>OK</dt><dd>Ouvrir la vidéo ou la chaîne</dd>
+<dt>Retour</dt><dd>Revenir à HomeStream</dd>
+<dt>Rouge</dt><dd>Accueil HomeStream</dd>
+<dt>Vert</dt><dd>Abonnements</dd>
+<dt>Jaune</dt><dd>Champ de recherche</dd>
+<dt>Bleu · Info</dt><dd>Afficher cette aide</dd>
+</dl>
+<button id="help-close" type="button">Fermer</button>
+</dialog>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const query = new URLSearchParams(location.search);
+const videoId = /^[A-Za-z0-9_-]{11}$/;
+const received = query.get('video') || '';
+const subscriptionPage = query.get('abonnements') === '1';
+const sharedRoute = 'http://192.168.1.10:8772/api/youtube/subscriptions';
+const home = byId('home');
+const status = byId('status');
+const action = byId('action');
+const videos = byId('videos');
+const input = byId('query');
+const english = /^en\b/i.test(navigator.language);
+const label = (fr,en) => english ? en : fr;
+const closeKeys = ['Escape','Back','Backspace','GoBack','BrowserBack'];
+const selectedKey = 'homestream.yt.selection';
+const historyKey = 'homestream.yt.watched.v1';
+const revision = 'mode-salon-20261201-raccourcis-seek-focus';
+
+async function refreshPlayerAssets() {
+  try {
+    if (sessionStorage.getItem('homestream.invidious.revision') === revision) return;
+    const response = await fetch('/login', {cache:'no-store'});
+    const login = new DOMParser().parseFromString(await response.text(), 'text/html');
+    const paths = ['/css/default.css','/js/themes.js'].map(path => {
+      const element = login.querySelector('[href^="' + path + '?"], [src^="' + path + '?"]');
+      return element?.getAttribute('href') || element?.getAttribute('src');
+    });
+    if (paths.every(Boolean)) {
+      const files = await Promise.all(paths.map(path => fetch(path,{cache:'reload'})));
+      if (files.every(file => file.ok)) sessionStorage.setItem('homestream.invidious.revision',revision);
+    }
+  } catch {}
+}
+
+if (videoId.test(received)) {
+  const watch = new URLSearchParams({v:received,quality_dash:'1080'});
+  const seconds = query.get('t') || '';
+  if (/^[0-9]{1,5}$/.test(seconds) && Number(seconds)<86400) watch.set('t',seconds);
+  const target = '/watch?' + watch.toString();
+  action.href = target;
+  action.textContent = label('Ouvrir la vidéo','Open video');
+  action.hidden = false;
+  status.hidden = true;
+  byId('search').hidden = true;
+  byId('hints').hidden = true;
+  Promise.race([refreshPlayerAssets(),new Promise(resolve=>setTimeout(resolve,2400))])
+    .then(() => location.replace(target));
+} else {
+  document.documentElement.lang = english ? 'en' : 'fr';
+  const subscriptionsLink = byId('subscriptions');
+  byId('heading').textContent = subscriptionPage ? label('Abonnements','Subscriptions') : label('Pour toi','For you');
+  document.querySelector('#hints span:nth-child(2)').lastChild.textContent = subscriptionPage ? label('Pour toi','For you') : label('Abonnements','Subscriptions');
+  subscriptionsLink.textContent = subscriptionPage ? label('Pour toi','For you') : label('Abonnements','Subscriptions');
+  if (subscriptionPage) subscriptionsLink.href = '/salon.html';
+  byId('search-button').textContent = label('Rechercher','Search');
+  input.placeholder = label('Rechercher sur YouTube','Search YouTube');
+  input.setAttribute('aria-label',input.placeholder);
+  const assets = refreshPlayerAssets();
+  byId('search').addEventListener('submit',async event => {
+    event.preventDefault();
+    const text = input.value.trim();
+    if (!text) return;
+    await Promise.race([assets,new Promise(resolve=>setTimeout(resolve,500))]);
+    location.assign('/search?' + new URLSearchParams({q:text}));
+  });
+  async function getJSON(path, credentials = 'same-origin') {
+    const controller = new AbortController();
+    const timer = setTimeout(()=>controller.abort(),5500);
+    try {
+      const response = await fetch(path,{cache:'no-store',signal:controller.signal,credentials});
+      if (response.status===401 || response.status===403) return null;
+      if (!response.ok) throw new Error();
+      return await response.json();
+    } finally { clearTimeout(timer); }
+  }
+  function recommendations(feed, history, latest = false) {
+    const recent = new Set(history);
+    const interest = new Map();
+    const byVideo = new Map();
+    for (const video of feed) {
+      if (!video || !videoId.test(video.videoId) || !video.authorId) continue;
+      byVideo.set(video.videoId,video);
+    }
+    for (const video of byVideo.values()) {
+      if (recent.has(video.videoId)) interest.set(video.authorId,(interest.get(video.authorId)||0)+1);
+    }
+    const score = video => Number(video.published||0) + Math.min(3,interest.get(video.authorId)||0)*86400;
+    const eligible = [...byVideo.values()].filter(video=> !recent.has(video.videoId) &&
+      !['short','shorts'].includes(String(video.type).toLowerCase()) && video.lengthSeconds>180);
+    eligible.sort((a,b)=>score(b)-score(a));
+    if (latest) return eligible.slice(0,40);
+    const perChannel = new Map();
+    return eligible.filter(video=>{
+      const count = perChannel.get(video.authorId)||0;
+      perChannel.set(video.authorId,count+1);
+      return count<2;
+    }).slice(0,20);
+  }
+  function localHistory() {
+    try {
+      const entries = JSON.parse(localStorage.getItem(historyKey) || '[]');
+      return Array.isArray(entries) ? entries.filter(id=>videoId.test(id)).slice(0,30) : [];
+    } catch { return []; }
+  }
+  async function relatedVideos(id) {
+    const key = 'homestream.yt.related.' + id;
+    try {
+      const cached = JSON.parse(sessionStorage.getItem(key) || 'null');
+      if (cached?.until > Date.now() && Array.isArray(cached.videos)) return cached.videos;
+    } catch {}
+    const data = await getJSON('/api/v1/videos/' + id + '?fields=recommendedVideos');
+    const result = Array.isArray(data?.recommendedVideos) ? data.recommendedVideos : [];
+    if (result.length) {
+      try { sessionStorage.setItem(key,JSON.stringify({until:Date.now()+1800000,videos:result})); } catch {}
+    }
+    return result;
+  }
+  async function discoveries(history) {
+    const seeds = history.slice(0,4);
+    if (!seeds.length) return [];
+    const results = [];
+    await Promise.race([
+      Promise.all(seeds.map(async (id,index)=>{
+        try { results[index] = await relatedVideos(id); } catch {}
+      })),
+      new Promise(resolve=>setTimeout(resolve,2400))
+    ]);
+    const seen = new Set(history);
+    const scored = new Map();
+    for (const [seed, entries] of results.entries()) {
+      if (!entries) continue;
+      for (const [rank, video] of entries.entries()) {
+        if (!video || !videoId.test(video.videoId) || !video.authorId || seen.has(video.videoId) ||
+            !(video.lengthSeconds>180)) continue;
+        const value = (scored.get(video.videoId)?.value || 0) + 1/(2+seed+rank/4);
+        scored.set(video.videoId,{video,value});
+      }
+    }
+    return [...scored.values()].sort((a,b)=>b.value-a.value).map(item=>item.video);
+  }
+  function mix(related, subscribed) {
+    const picks = [];
+    const selected = new Set();
+    const counts = new Map();
+    let near = 0;
+    let familiar = 0;
+    const take = video => {
+      if (!video || selected.has(video.videoId) || (counts.get(video.authorId)||0)>=2) return;
+      picks.push(video);
+      selected.add(video.videoId);
+      counts.set(video.authorId,(counts.get(video.authorId)||0)+1);
+    };
+    while (picks.length<20 && (near<related.length || familiar<subscribed.length)) {
+      if (picks.length%3===2 && familiar<subscribed.length || near===related.length) take(subscribed[familiar++]);
+      else take(related[near++]);
+    }
+    return picks;
+  }
+  function addVideo(video,index) {
+    const card = document.createElement('a');
+    card.className = 'video';
+    card.dataset.video = video.videoId;
+    card.href = '/watch?v=' + video.videoId + '&quality_dash=1080';
+    const preview = document.createElement('span');
+    preview.className = 'preview';
+    const image = document.createElement('img');
+    image.alt = '';
+    image.loading = index<5 ? 'eager' : 'lazy';
+    image.decoding = 'async';
+    image.src = '/vi/' + video.videoId + '/mqdefault.jpg';
+    const duration = document.createElement('span');
+    duration.className = 'duration';
+    duration.textContent = Math.floor(video.lengthSeconds/60) + ':' + String(video.lengthSeconds%60).padStart(2,'0');
+    preview.append(image,duration);
+    const caption = document.createElement('span');
+    caption.className = 'caption';
+    const title = document.createElement('strong');
+    title.textContent = video.title;
+    const author = document.createElement('small');
+    author.textContent = video.author;
+    caption.append(title,author);
+    card.append(preview,caption);
+    card.addEventListener('click',() => {
+      try { sessionStorage.setItem(selectedKey,video.videoId); } catch {}
+    });
+    videos.append(card);
+  }
+  status.textContent = label('Chargement des recommandations…','Loading your recommendations…');
+  function showChannels(channels) {
+    if (!channels?.length) return;
+    byId('channel-heading').textContent = label('Chaînes suivies','Subscribed channels') + ' (' + channels.length + ')';
+    const list = byId('channel-list');
+    for (const channel of [...channels].sort((a,b)=>a.author.localeCompare(b.author))) {
+      const row = document.createElement('li');
+      const link = document.createElement('a');
+      link.href = '/channel/' + encodeURIComponent(channel.authorId);
+      link.textContent = channel.author;
+      row.append(link);
+      list.append(row);
+    }
+    byId('channels').hidden = false;
+  }
+  let lastHistory = '';
+  async function render() {
+    const deviceHistory = localHistory();
+    lastHistory = deviceHistory.join(',');
+    const sharedRequest = getJSON(sharedRoute,'omit').catch(()=>null);
+    const privateFeed = subscriptionPage ? null : await getJSON('/api/v1/auth/feed?max_results=100').catch(()=>null);
+    const privateHistory = privateFeed ? await Promise.race([
+      getJSON('/api/v1/auth/history?max_results=100').catch(()=>[]),
+      new Promise(resolve=>setTimeout(()=>resolve([]),400))
+    ]) : [];
+    const history = [...new Set([...deviceHistory,...(Array.isArray(privateHistory)?privateHistory:[])])];
+    const related = subscriptionPage ? Promise.resolve([]) : discoveries(history);
+    const shared = privateFeed ? null : await sharedRequest;
+    if (subscriptionPage && !shared) {
+      status.hidden = false;
+      status.textContent = label('Les abonnements du salon sont indisponibles. La recherche reste accessible.',
+        'Living room subscriptions are unavailable. Search is still available.');
+      return;
+    }
+    if (subscriptionPage) showChannels(shared.channels);
+    const feed = privateFeed ? [...(privateFeed.videos||[]),...(privateFeed.notifications||[])] : shared?.videos ||
+      await getJSON('/api/v1/search?type=video&q=' + encodeURIComponent(label('documentaire','documentary')));
+    const subscribed = recommendations(feed||[],subscriptionPage ? [] : history,subscriptionPage);
+    const picks = subscriptionPage ? subscribed : mix(await related,subscribed);
+    const restore = document.activeElement===document.body || videos.contains(document.activeElement);
+    const previous = document.activeElement?.dataset.video;
+    videos.replaceChildren();
+    status.hidden = picks.length>0;
+    status.textContent = label('Aucune nouvelle vidéo longue à proposer.','No new long videos to suggest.');
+    picks.forEach(addVideo);
+    if (!restore) return;
+    let selected = previous;
+    let backForward = false;
+    try { backForward = performance.getEntriesByType('navigation')[0]?.type === 'back_forward'; } catch {}
+    if (backForward || previous) {
+      try { selected ||= sessionStorage.getItem(selectedKey); } catch {}
+    }
+    const card = [...videos.children].find(video=>video.dataset.video===selected);
+    focusControl(card || videos.firstElementChild || subscriptionsLink);
+  }
+  function refresh() {
+    render().catch(()=>{
+      status.hidden = false;
+      status.textContent = label('Vidéos indisponibles. La recherche reste accessible.',
+        'Videos are unavailable. Search is still available.');
+    });
+  }
+  refresh();
+  window.addEventListener('pageshow', event => {
+    if (event.persisted && !subscriptionPage && localHistory().join(',')!==lastHistory) refresh();
+  });
+
+  function focusControl(control) {
+    control.focus({preventScroll:true});
+    control.scrollIntoView({block:'nearest',inline:'nearest'});
+  }
+  const directions = {ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
+  const legacy = {13:'Enter',37:'ArrowLeft',38:'ArrowUp',39:'ArrowRight',40:'ArrowDown'};
+  const help = byId('remote-help');
+  const helpClose = byId('help-close');
+  let beforeHelp;
+  const isInfo = event => event.key === 'Info' || event.keyCode === 457;
+  function toggleHelp(open) {
+    if (!open) { if (help.open) help.close(); return; }
+    if (help.open) return;
+    beforeHelp = document.activeElement;
+    help.showModal();
+    helpClose.focus();
+  }
+  helpClose.addEventListener('click', () => help.close());
+  help.addEventListener('close', () => beforeHelp?.focus());
+  window.addEventListener('keydown',event=>{
+    if (event.defaultPrevented || event.isComposing || event.keyCode===229 || event.altKey || event.ctrlKey || event.metaKey) return;
+    const current = document.activeElement;
+    const key = legacy[event.keyCode] || event.key;
+    if (help.open) {
+      const closing = closeKeys.includes(key) || [8,461,10009].includes(event.keyCode) ||
+        isInfo(event) || event.key === 'ColorF3Blue' || event.keyCode === 406;
+      if (closing) {
+        event.preventDefault(); event.stopImmediatePropagation();
+        if (!event.repeat) help.close();
+        return;
+      }
+      if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(key)) event.preventDefault();
+      return;
+    }
+    if (closeKeys.includes(key) || [8,461,10009].includes(event.keyCode)) {
+      if (current?.closest?.('input, textarea, [contenteditable]') &&
+          (key === 'Backspace' || event.keyCode === 8)) return;
+      event.preventDefault(); event.stopImmediatePropagation();
+      if (!event.repeat) location.assign(home.href);
+      return;
+    }
+    if (event.key === 'ColorF0Red' || event.keyCode === 403) {
+      event.preventDefault(); event.stopImmediatePropagation();
+      if (!event.repeat) location.assign(home.href);
+      return;
+    }
+    if (event.key === 'ColorF1Green' || event.keyCode === 404) {
+      event.preventDefault(); event.stopImmediatePropagation();
+      if (!event.repeat) location.assign(subscriptionPage ? '/salon.html' : '/salon.html?abonnements=1');
+      return;
+    }
+    if (event.key === 'ColorF2Yellow' || event.keyCode === 405) {
+      event.preventDefault(); event.stopImmediatePropagation();
+      focusControl(input);
+      return;
+    }
+    if (event.key === 'ColorF3Blue' || event.keyCode === 406 || isInfo(event)) {
+      event.preventDefault(); event.stopImmediatePropagation();
+      if (!event.repeat) toggleHelp(true);
+      return;
+    }
+    if ((closeKeys.includes(key) || [8,461,10009].includes(event.keyCode)) &&
+        !(current===input && (key==='Backspace' || event.keyCode===8))) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (!event.repeat) {
+        if (current===input) focusControl(home);
+        else location.replace(home.href);
+      }
+      return;
+    }
+    if (current===input) {
+      if (key==='ArrowDown' || key==='ArrowUp') {
+        event.preventDefault();
+        focusControl(key==='ArrowUp' ? home : videos.firstElementChild || byId('search-button'));
+      }
+      return;
+    }
+    const controls = [...document.querySelectorAll('a[href],button,input,summary')].filter(el=>el.getClientRects().length);
+    if (key==='Enter' && controls.includes(current)) {
+      event.preventDefault();
+      if (!event.repeat) current.click();
+      return;
+    }
+    if (!directions[key]) return;
+    event.preventDefault();
+    if (!controls.includes(current)) { focusControl(videos.firstElementChild || home); return; }
+    const [x,y] = directions[key];
+    const from = current.getBoundingClientRect();
+    let target, best=Infinity;
+    for (const control of controls) {
+      if (control===current) continue;
+      const to = control.getBoundingClientRect();
+      const dx = to.left-from.left+(to.width-from.width)/2;
+      const dy = to.top-from.top+(to.height-from.height)/2;
+      const forward = dx*x+dy*y;
+      if (forward<=2) continue;
+      const score = forward+3*Math.abs(dx*y-dy*x);
+      if (score<best) { target=control; best=score; }
+    }
+    if (target) focusControl(target);
+  },true);
+}
+</script></body></html>

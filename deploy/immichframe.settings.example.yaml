@@ -1,0 +1,14 @@
+General:
+  AuthenticationSecret: "REMPLACER_AVANT_INSTALLATION"
+  DownloadImages: false
+  Interval: 20
+  Language: fr
+  ShowPhotoDate: false
+  ShowImageDesc: false
+  ShowPeopleDesc: false
+  ShowTagsDesc: false
+Accounts:
+  - ImmichServerUrl: "http://192.168.1.10:30041"
+    ApiKeyFile: "/app/Config/immich.key"
+    Albums:
+      - "UUID_DE_L_ALBUM_SELECTIONNE"

@@ -1,0 +1,33 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Envoyer au salon · HomeStream</title><link rel="stylesheet" href="/screen.css">
+<script src="/share-phone.js?v=partage-mobile" defer></script>
+<style>
+body{max-width:34rem;margin:0 auto;padding:clamp(1.25rem,5vw,2.5rem)}
+h1{margin:.65em 0 .4em}a{color:#bceafa}form label{display:block;margin-top:1rem;font-weight:650}form input{box-sizing:border-box;width:100%;min-height:3rem}
+form button{min-height:3rem;background:#b7f0e8;color:#10242a;font-weight:700}details{margin-top:1rem}#shortcut-token{width:100%;box-sizing:border-box;margin:.5rem 0;padding:.4rem}
+</style></head><body>
+<main>
+<a href="/">HomeStream</a><h1>Envoyer au salon</h1>
+<form id="pair" hidden>
+<p>Sur le projecteur, ouvre <strong>Partager</strong> dans HomeStream.</p>
+<label for="code">Code affiché sur le projecteur</label>
+<input id="code" inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" autocomplete="off" required>
+<button>Associer ce téléphone</button>
+</form>
+<form id="send" hidden>
+<p>Dans YouTube, touche <strong>Partager → Copier le lien</strong>, puis colle-le ici.</p>
+<label for="link">Lien YouTube</label><input id="link" inputmode="url" autocomplete="off" placeholder="https://youtu.be/…" maxlength="1800" required>
+<button>Ouvrir sur le projecteur</button>
+</form>
+<p id="share-status" role="status"></p>
+<p><a href="/partage-android.apk" download>Télécharger le compagnon Android</a></p>
+<details id="shortcut" hidden><summary>Configurer un raccourci mobile</summary>
+<p>Dans la feuille de partage, un raccourci peut ouvrir <code>http://192.168.1.10:8772/envoyer#url=</code> suivi du lien YouTube encodé. Le lien est prérempli et tu confirmes l’envoi.</p>
+<p>Pour un envoi direct, utilise <code>/api/share/youtube</code> par POST JSON avec le champ <code>url</code> et l’en-tête <code>Authorization</code> ci-dessous.</p>
+<label for="shortcut-token">Valeur de l’en-tête</label>
+<input id="shortcut-token" type="password" readonly autocomplete="off">
+<button type="button" id="toggle-token">Afficher</button>
+</details>
+<noscript>Active JavaScript pour associer ton téléphone.</noscript>
+</main></body></html>

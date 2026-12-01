@@ -1,0 +1,536 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Twitch · HomeStream</title>
+<style>
+:root{color-scheme:dark;font:100% system-ui,sans-serif;color:#f6f3ff;background:#11111c}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 85% 0%,#302049,transparent 55%)}
+main{max-width:88rem;margin:auto;padding:clamp(1rem,4vw,3.5rem)}
+header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.9rem;margin-bottom:1.3rem}
+h1{font-size:clamp(1.7rem,3vw,3.4rem);margin:0;letter-spacing:-.04em}
+nav{display:flex;gap:.7rem;flex-wrap:wrap}
+a{color:inherit;text-decoration:none}
+nav a,.player-bar a{padding:.65rem .9rem;border:1px solid #766592;border-radius:.55rem;background:#231c34;font-weight:650}
+a:focus{outline:4px solid #ffe084;outline-offset:4px}
+#channels{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,13rem),1fr));gap:1.1rem}
+.channel{background:#221b32;border-radius:.8rem;border:1px solid #634d7d;overflow:hidden}
+.preview{width:100%;aspect-ratio:16/9;background:radial-gradient(ellipse at 70% 20%,#6646a3,#28213b 75%);position:relative;display:grid;place-items:center;overflow:hidden}
+.preview img,.preview .initials{grid-area:1/1;width:100%;height:100%;object-fit:cover}
+.preview .initials{display:grid;place-items:center;font-weight:800;font-size:2.75rem;color:#eadcff}
+.preview img.avatar{width:42%;height:auto;aspect-ratio:1;border-radius:50%;box-shadow:0 .35rem 1.1rem #100a21}
+.channel-title{display:flex;justify-content:space-between;align-items:center;gap:.3rem;padding:.7rem .85rem;min-height:1.4rem;font-weight:700;overflow-wrap:anywhere}
+.live{color:#fff;background:#a01e47;border-radius:1rem;padding:.2rem .48rem;font-size:.72rem;letter-spacing:.03em;white-space:nowrap}
+#search{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;margin-bottom:1.35rem}
+#search input,#search button{font:inherit;min-height:2.85rem;box-sizing:border-box;border:1px solid #766592;border-radius:.55rem;padding:.5rem .85rem;color:inherit;background:#201a30}
+#search input{flex:1 1 18rem;min-width:0;max-width:34rem}
+#search input::placeholder{color:#c6b9d9}
+#search button{cursor:pointer;background:#634296;font-weight:700}
+#search :focus{outline:4px solid #ffe084;outline-offset:4px}
+#message{color:#d9cbee}
+#hints{display:flex;flex-wrap:wrap;justify-content:center;gap:.55rem 1.6rem;margin:1.6rem 0 .4rem;color:#cbbdde;font-size:clamp(.82rem,1.05vw,1rem)}
+#hints span{display:flex;align-items:center;gap:.5rem}
+#hints i{display:inline-block;width:.95em;height:.95em;border-radius:50%}
+#hints .red{background:#e0435a}#hints .green{background:#39b54a}#hints .yellow{background:#f4c430}#hints .blue{background:#3b82f6}
+#remote-help{border:1px solid #766592;border-radius:1rem;background:#1c1729;color:inherit;padding:clamp(1.2rem,2.5vw,2rem);width:min(92%,36rem)}
+#remote-help::backdrop{background:#0b0810d9}
+#remote-help h2{margin:0 0 .9rem;font-size:clamp(1.3rem,2.2vw,1.8rem)}
+#remote-help dl{display:grid;grid-template-columns:auto 1fr;gap:.55rem 1.1rem;margin:0 0 1.3rem}
+#remote-help dt{font-weight:750;color:#ffe084}
+#remote-help dd{margin:0}
+#remote-help button{width:100%}
+[hidden]{display:none!important}
+#watch{display:grid;grid-template-rows:auto 1fr;height:100vh;background:#0d0a14}
+.player-bar{display:flex;align-items:center;gap:1rem;min-height:3rem;padding:.45rem clamp(.8rem,2.4vw,2rem);background:#171223}
+#channel-title{font-size:clamp(.95rem,1.45vw,1.35rem);min-width:0;margin:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pbutton{background:#242036;color:#f6f3ff;border:1px solid #73648d;border-radius:.6rem;padding:.45rem .8rem;font:650 .9rem system-ui;cursor:pointer;white-space:nowrap}
+.pbutton:focus{outline:3px solid #ffe080;outline-offset:3px}
+#watch iframe{display:block;width:100%;height:100%;min-height:0;border:0;background:#0e0b15}
+#watch.video-only{position:fixed;inset:0;z-index:10;height:100%;grid-template-rows:minmax(0,1fr);background:#000}
+#watch.video-only .player-bar{position:absolute;z-index:1;top:0;right:0;min-height:0;padding:.6rem;background:none}
+#watch.video-only :is(#back,#channel-title){display:none}
+#watch.video-only #player-full:not(:hover):not(:focus-visible){opacity:0}
+</style></head><body>
+<main id="list">
+<header><h1>Favoris Twitch</h1><nav aria-label="Navigation"><a id="home" href="http://192.168.1.10:8772/?salon=1&amp;direct=1">HomeStream</a><a href="/favorites">Gérer</a></nav></header>
+<form id="search" role="search">
+<input id="channel-query" type="search" aria-label="Rechercher une chaîne Twitch" placeholder="Nom de chaîne, ex. kamet0" maxlength="40" autocomplete="off" autocapitalize="none" spellcheck="false">
+<button type="submit" id="search-button">Rechercher</button>
+</form>
+<p id="message" role="status" hidden></p><div id="channels"></div>
+<p id="hints" aria-hidden="true">
+<span><i class="red"></i>Accueil</span><span><i class="green"></i>Favoris</span><span><i class="yellow"></i>Recherche</span><span><i class="blue"></i>Aide</span>
+</p>
+</main>
+<section id="watch" hidden aria-label="Lecteur Twitch">
+<div class="player-bar">
+<a id="back" class="pbutton" href="/salon.html?v=favoris">← Favoris</a>
+<h1 id="channel-title"></h1>
+<button id="player-full" class="pbutton" type="button" aria-pressed="false">Plein écran</button>
+</div>
+<iframe id="player" title="Lecteur Twitch" allow="autoplay; fullscreen" allowfullscreen></iframe>
+</section>
+<dialog id="remote-help" aria-labelledby="help-title">
+<h2 id="help-title">Télécommande</h2>
+<dl>
+<dt>Flèches</dt><dd>Déplacer la sélection</dd>
+<dt>OK</dt><dd>Ouvrir une chaîne</dd>
+<dt>Retour</dt><dd>Favoris, puis HomeStream</dd>
+<dt>Rouge</dt><dd>Accueil HomeStream</dd>
+<dt>Vert</dt><dd>Favoris</dd>
+<dt>Jaune</dt><dd>Champ de recherche</dd>
+<dt>Haut · Bas</dt><dd>Barre du lecteur ou vidéo</dd>
+<dt>Plein écran · F</dt><dd>Masquer ou réafficher le chat</dd>
+<dt>Bleu · Info</dt><dd>Afficher cette aide</dd>
+</dl>
+<button id="help-close" type="button">Fermer</button>
+</dialog>
+<script>
+'use strict';
+const gallery = document.querySelector('#channels');
+const namePattern = /^[a-z0-9_]{1,25}$/;
+const params = new URLSearchParams(location.search);
+const channel = (params.get('chaine') || '').toLowerCase();
+const landing = '/salon.html?v=favoris';
+const rememberedQuery = (params.get('q') || '').slice(0,40);
+const withQuery = (url,query) => query ? url+'&q='+encodeURIComponent(query) : url;
+function photo(value){
+  try {
+    const url=new URL(value);
+    if (url.protocol==='https:' && ['static-cdn.jtvnw.net','images.igdb.com'].includes(url.hostname)) {
+      return '/api/proxy?url='+encodeURIComponent(btoa(url.href));
+    }
+  } catch {}
+  return '';
+}
+const returnUrl = withQuery(landing+'&retour='+encodeURIComponent(channel),rememberedQuery);
+function parentBack() { location.replace(returnUrl); }
+function backShortcut(event, action, doc) {
+  if (document.querySelector('#remote-help')?.open) return;
+  if (event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
+  const editing = event.target.closest?.('input, textarea, [contenteditable]');
+  if (editing && event.key === 'Backspace') return;
+  if (!['Escape','GoBack','BrowserBack','Back','Backspace'].includes(event.key) &&
+      ![8,461,10009].includes(event.keyCode)) return;
+  if (doc.fullscreenElement && event.key === 'Escape') return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  if (event.repeat) return;
+  if (doc.fullscreenElement) doc.exitFullscreen()?.catch(() => {});
+  else action();
+}
+if (namePattern.test(channel)) {
+  const watch = document.querySelector('#watch');
+  const back = document.querySelector('#back');
+  const frame = document.querySelector('#player');
+  const full = document.querySelector('#player-full');
+  const title = document.querySelector('#channel-title');
+  document.querySelector('#list').hidden = true;
+  watch.hidden = false;
+  title.textContent = channel;
+  let observer;
+  let nativeFullscreen = false;
+  const frameStyle = `
+    html,body,#root { width:100%;height:100%;margin:0;overflow:hidden;background:#0e0b15; }
+    #root > :is(.navbar,.btm-nav), .hs-panel > :not(.hs-video-column,.hs-chat),
+    .hs-video-column > :not(video) { display:none !important; }
+    #root > .hs-container { width:100%;max-width:none;height:100%;padding:0;margin:0; }
+    .hs-wrapper { height:100%;display:block!important; }
+    .hs-panel { display:grid!important;grid-template-columns:minmax(0,1fr) clamp(16rem,26vw,29rem);gap:0!important;height:100%;width:100%; }
+    .hs-video-column,.hs-chat { width:100%!important;height:100%!important;min-width:0;min-height:0;margin:0; }
+    .hs-video-column > video { display:block;width:100%!important;height:100%!important;object-fit:contain;background:#000; }
+    .hs-chat > div { box-sizing:border-box;width:100%!important;height:100%!important;max-height:none;resize:none;border-radius:0; }
+    .hs-wrapper > :not(.hs-panel) { display:none!important; }
+    .hs-only .hs-panel { grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr); }
+    .hs-only .hs-chat { display:none!important; }
+    @media(max-width:720px) { .hs-panel {grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,2fr) minmax(0,1fr);} }
+  `;
+  function setVideoOnly(enabled) {
+    watch.classList.toggle('video-only',enabled);
+    frame.contentDocument?.documentElement.classList.toggle('hs-only',enabled);
+    full.textContent = enabled ? 'Afficher le chat' : 'Plein écran';
+    full.setAttribute('aria-pressed',String(enabled));
+  }
+  function exitVideoOnly() {
+    setVideoOnly(false);
+    if (document.fullscreenElement === watch) document.exitFullscreen()?.catch(()=>{});
+    full.focus();
+  }
+  function toggleFullscreen() {
+    if (watch.classList.contains('video-only')) { exitVideoOnly(); return; }
+    setVideoOnly(true);
+    const pending = watch.requestFullscreen?.({navigationUI:'hide'});
+    if (pending) pending.catch(()=>{}).finally(()=>frame.focus());
+    else frame.focus();
+  }
+  function watchKeys(event, doc) {
+    const editing = event.target.closest?.('input, textarea, [contenteditable]');
+    if (!editing && !event.altKey && !event.ctrlKey && !event.metaKey &&
+        (event.key.toLowerCase()==='f' || event.key==='MediaFullscreen')) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (!event.repeat) toggleFullscreen();
+      return;
+    }
+    const back = ['Escape','GoBack','BrowserBack','Back','Backspace'].includes(event.key) || [8,461,10009].includes(event.keyCode);
+    if (back && watch.classList.contains('video-only')) {
+      if (event.key==='Escape' && document.fullscreenElement===watch) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (!event.repeat) exitVideoOnly();
+      return;
+    }
+    backShortcut(event,parentBack,doc);
+  }
+  full.addEventListener('click',toggleFullscreen);
+  document.addEventListener('fullscreenchange',()=>{
+    if (document.fullscreenElement===watch) nativeFullscreen=true;
+    else if (nativeFullscreen) {
+      nativeFullscreen=false;
+      if (watch.classList.contains('video-only')) { setVideoOnly(false); full.focus(); }
+    }
+  });
+  frame.addEventListener('load',()=>{
+    const playerDoc = frame.contentDocument;
+    if (!playerDoc) return;
+    observer?.disconnect();
+    const style = playerDoc.createElement('style');
+    style.textContent=frameStyle;
+    playerDoc.head.append(style);
+    setVideoOnly(watch.classList.contains('video-only'));
+    function layout() {
+      const video = playerDoc.querySelector('#root > .container video');
+      if (!video) return;
+      const column=video.parentElement;
+      const panel=column.parentElement;
+      const wrapper=panel.parentElement;
+      const container=wrapper.parentElement;
+      column.classList.add('hs-video-column');
+      panel.classList.add('hs-panel');
+      wrapper.classList.add('hs-wrapper');
+      container.classList.add('hs-container');
+      for (const element of panel.children) {
+        if (element!==column && element.querySelector('h2')) element.classList.add('hs-chat');
+      }
+      const streamTitle=column.querySelector('.text-lg.font-semibold')?.textContent.trim();
+      if (streamTitle && title.textContent!==streamTitle) title.textContent=streamTitle;
+    }
+    observer=new MutationObserver(records=>{
+      if (records.some(record=>!record.target.closest?.('.hs-chat'))) layout();
+    });
+    observer.observe(playerDoc.querySelector('#root')||playerDoc.body,{subtree:true,childList:true});
+    layout();
+    frame.contentWindow.addEventListener('keydown',event=>{
+      watchKeys(event,playerDoc);
+      if (!event.defaultPrevented && event.key==='ArrowUp' &&
+          !event.target.closest?.('input, textarea, select, [contenteditable], video, [role=slider]')) {
+        event.preventDefault();
+        full.focus();
+      }
+    },true);
+  });
+  frame.src = '/' + channel;
+  window.addEventListener('keydown',event=>watchKeys(event,document),true);
+  back.href = returnUrl;
+  back.addEventListener('click', event => { event.preventDefault(); parentBack(); });
+  back.focus();
+  document.addEventListener('keydown', event => {
+    if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey ||
+        event.metaKey || event.shiftKey) return;
+    if (document.querySelector('#remote-help')?.open) return;
+    const order = watch.classList.contains('video-only') ? [full] : [back, full];
+    if (!order.includes(document.activeElement)) return;
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      frame.focus();
+      return;
+    }
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    const step = event.key === 'ArrowLeft' ? -1 : 1;
+    order[(order.indexOf(document.activeElement) + step + order.length) % order.length].focus();
+  });
+} else {
+  const addKey = 'homestream.favorite.kamet0';
+  let favorites = [];
+  try {
+    const stored = JSON.parse(localStorage.getItem('favorites') || '[]');
+    if (Array.isArray(stored)) favorites = stored;
+    if (!localStorage.getItem(addKey)) {
+      if (!favorites.some(x => typeof x === 'string' && x.toLowerCase() === 'kamet0')) favorites.push('kamet0');
+      localStorage.setItem('favorites',JSON.stringify(favorites));
+      localStorage.setItem(addKey,'1');
+    }
+  } catch {}
+  const logins = [...new Set(favorites.filter(x=>typeof x==='string')
+    .map(x=>x.toLowerCase()).filter(x=>namePattern.test(x)))];
+  const last = params.get('retour');
+  const cacheKey = 'homestream.twitch.profiles.v1';
+  const freshFor = 3 * 60 * 1000;
+  let cache = Object.create(null);
+  try {
+    const saved = JSON.parse(localStorage.getItem(cacheKey) || '{}');
+    for (const login of logins) {
+      const entry = saved?.[login];
+      if (entry?.profile && Date.now() - entry.at < freshFor) cache[login] = entry;
+    }
+  } catch {}
+  const input=document.querySelector('#channel-query');
+  const form=document.querySelector('#search');
+  const message=document.querySelector('#message');
+  const home=document.querySelector('#home');
+  input.value=rememberedQuery;
+  let foundCard;
+  let requestNumber=0;
+  function channelUrl(login) { return withQuery(landing+'&chaine='+encodeURIComponent(login),input.value.trim()); }
+  function makeCard(login){
+    const card=document.createElement('a');
+    card.className='channel';
+    card.href=channelUrl(login);
+    const preview=document.createElement('div');
+    preview.className='preview';
+    const placeholder=document.createElement('span');
+    placeholder.className='initials';
+    placeholder.setAttribute('aria-hidden','true');
+    placeholder.textContent=login.slice(0,2).toUpperCase();
+    const caption=document.createElement('div');
+    caption.className='channel-title';
+    const name=document.createElement('span');
+    name.textContent=login;
+    caption.append(name);
+    preview.append(placeholder);
+    card.append(preview,caption);
+    gallery.append(card);
+    return {login,card,preview,name,caption};
+  }
+  const cards=logins.map(makeCard);
+  const previous=cards.find(x=>x.login===last);
+  (previous?.card || cards[0]?.card || document.querySelector('#home')).focus({preventScroll:true});
+  if (previous) previous.card.scrollIntoView({block:'nearest'});
+  function note(value) {
+    message.textContent=value;
+    message.hidden=!value;
+  }
+  function visibleCards() { return [...gallery.querySelectorAll('.channel:not([hidden])')]; }
+  function focusControl(target) {
+    target.focus({preventScroll:true});
+    target.scrollIntoView({block:'nearest'});
+  }
+  function filter() {
+    requestNumber++;
+    if (foundCard) {
+      foundCard.card.remove();
+      foundCard=null;
+    }
+    const query=input.value.trim().toLowerCase();
+    for (const item of cards) {
+      item.card.hidden=!(item.login.includes(query) || item.name.textContent.toLowerCase().includes(query));
+      item.card.href=channelUrl(item.login);
+    }
+    if (!query && !cards.length) note('Aucun favori. Utilise Gérer pour ajouter ou importer tes chaînes.');
+    else if (!visibleCards().length) note('Appuie sur OK pour rechercher cet identifiant Twitch.');
+    else note('');
+    const focused = document.activeElement;
+    if (focused?.classList?.contains('channel') && focused.hidden) {
+      focusControl(visibleCards()[0] || document.querySelector('#search-button'));
+    }
+  }
+  async function getProfile(login) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(),6500);
+    try {
+      const response=await fetch('/api/user/'+login,{signal:controller.signal});
+      if (response.status===404) return null;
+      if (!response.ok) throw new Error('Recherche indisponible');
+      const profile = (await response.json()).data;
+      if (!profile) return null;
+      return {displayName:profile.displayName, avatar:profile.avatar, banner:profile.banner, live:profile.live===true};
+    } finally { clearTimeout(timeout); }
+  }
+  function showProfile(item, profile){
+      item.name.textContent=profile.displayName || item.login;
+      const avatar=photo(profile.avatar), banner=photo(profile.banner);
+      const live=profile.live===true;
+      const preview=live ? photo('https://static-cdn.jtvnw.net/previews-ttv/live_user_'+item.login+'-320x180.jpg') : banner || avatar;
+      if (preview) {
+        const img=document.createElement('img');
+        img.alt='';
+        img.loading='lazy';
+        if (preview===avatar) img.classList.add('avatar');
+        img.addEventListener('error',()=>{
+          if (avatar && !img.classList.contains('avatar')) { img.classList.add('avatar');img.src=avatar; }
+          else img.remove();
+        });
+        item.preview.append(img);
+        img.src=preview;
+      }
+      if (live) {
+        const badge=document.createElement('span');
+        badge.className='live';
+        badge.textContent='En direct';
+        item.caption.append(badge);
+        item.live=true;
+      }
+  }
+  async function searchChannel() {
+    const query=input.value.trim().toLowerCase();
+    const ticket=++requestNumber;
+    if (!query) { filter(); return; }
+    if (!namePattern.test(query)) {
+      if (visibleCards().length) focusControl(visibleCards()[0]);
+      else note('Saisis l’identifiant de la chaîne Twitch.');
+      return;
+    }
+    if (logins.includes(query)) {
+      focusControl(cards.find(x=>x.login===query).card);
+      return;
+    }
+    if (foundCard?.login===query) { focusControl(foundCard.card); return; }
+    note('Recherche de la chaîne…');
+    try {
+      const profile=await getProfile(query);
+      if (ticket!==requestNumber) return;
+      if (!profile) {
+        note(visibleCards().length ? '' : 'Chaîne introuvable.');
+        if (visibleCards().length) focusControl(visibleCards()[0]);
+        return;
+      }
+      foundCard=makeCard(query);
+      showProfile(foundCard,profile);
+      note('');
+      focusControl(foundCard.card);
+    } catch {
+      if (ticket===requestNumber) note('Recherche indisponible. Réessaie dans un instant.');
+    }
+  }
+  input.addEventListener('input',filter);
+  form.addEventListener('submit',event=>{event.preventDefault();searchChannel();});
+  filter();
+  if (rememberedQuery && !previous) searchChannel();
+  function showLiveFirst() {
+    const liveCards=cards.filter(item=>item.live).map(item=>item.card);
+    if (!liveCards.length) return;
+    const current=document.activeElement;
+    gallery.prepend(...liveCards);
+    if (gallery.contains(current)) current.focus({preventScroll:true});
+  }
+  const pending=[];
+  for (const item of cards) {
+    if (cache[item.login]) showProfile(item,cache[item.login].profile);
+    else pending.push(item);
+  }
+  showLiveFirst();
+  if (previous) previous.card.scrollIntoView({block:'nearest'});
+  let navigating = false;
+  window.addEventListener('keydown',()=>{navigating=true;},{once:true,capture:true});
+  gallery.addEventListener('pointerover',()=>{navigating=true;},{once:true});
+  let next = 0;
+  async function enrichFavorites() {
+    while (next < pending.length) {
+      const item=pending[next++];
+      try {
+        const profile=await getProfile(item.login);
+        if (!profile) continue;
+        cache[item.login]={at:Date.now(),profile};
+        showProfile(item,profile);
+        if (item.live && !navigating && !previous) showLiveFirst();
+      } catch {}
+    }
+  }
+  if (pending.length) Promise.all(Array.from({length:Math.min(8,pending.length)},enrichFavorites))
+    .then(() => { try { localStorage.setItem(cacheKey,JSON.stringify(cache)); } catch {} });
+  document.addEventListener('keydown',event=>{
+    if(event.defaultPrevented || event.isComposing || event.keyCode===229 ||
+       event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
+    if(document.activeElement===input) {
+      if(event.key==='ArrowDown') {
+        event.preventDefault();
+        focusControl(visibleCards()[0] || document.querySelector('#search-button'));
+      } else if(event.key==='ArrowUp') {
+        event.preventDefault();
+        focusControl(home);
+      } else if (event.key==='Enter' || event.keyCode===13) {
+        event.preventDefault();
+        if (!event.repeat) searchChannel();
+      } else backShortcut(event,()=>focusControl(home),document);
+      return;
+    }
+    backShortcut(event,()=>location.assign(home.href),document);
+    if(event.defaultPrevented) return;
+    const directions={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
+    const direction=directions[event.key];
+    const current=document.activeElement;
+    const controls=[...document.querySelectorAll('#list a, #search input, #search button')]
+      .filter(control=>control.getClientRects().length);
+    if ((event.key==='Enter' || event.keyCode===13) && controls.includes(current)) {
+      event.preventDefault();
+      if (!event.repeat) current.click();
+      return;
+    }
+    if (!direction) return;
+    const [x,y]=direction, from=current.getBoundingClientRect();
+    let target, best=Infinity;
+    for(const option of controls){
+      if(option===current) continue;
+      const to=option.getBoundingClientRect();
+      const dx=to.left-from.left+(to.width-from.width)/2;
+      const dy=to.top-from.top+(to.height-from.height)/2;
+      const forward=dx*x+dy*y;
+      if(forward<=2) continue;
+      const score=forward+3*Math.abs(dx*y-dy*x);
+      if(score<best){best=score;target=option;}
+    }
+    if(target){event.preventDefault();target.focus({preventScroll:true});target.scrollIntoView({block:'nearest'});}
+  });
+}
+const help = document.querySelector('#remote-help');
+const helpClose = document.querySelector('#help-close');
+let beforeHelp;
+function toggleHelp(open) {
+  if (!open) { if (help.open) help.close(); return; }
+  if (help.open) return;
+  beforeHelp = document.activeElement;
+  help.showModal();
+  helpClose.focus();
+}
+helpClose.addEventListener('click', () => help.close());
+help.addEventListener('close', () => beforeHelp?.focus());
+const isInfo = event => event.key === 'Info' || event.keyCode === 457;
+const isBlue = event => event.key === 'ColorF3Blue' || event.keyCode === 406;
+document.addEventListener('keydown', event => {
+  if (event.defaultPrevented || event.isComposing || event.keyCode === 229 ||
+      event.altKey || event.ctrlKey || event.metaKey) return;
+  if (help.open) {
+    const closing = ['Escape','Back','Backspace','GoBack','BrowserBack'].includes(event.key) ||
+      [8,461,10009].includes(event.keyCode) || isInfo(event) || isBlue(event);
+    if (closing) {
+      event.preventDefault(); event.stopImmediatePropagation();
+      if (!event.repeat) help.close();
+      return;
+    }
+    if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(event.key)) {
+      event.preventDefault(); event.stopImmediatePropagation();
+    }
+    return;
+  }
+  if (event.key === 'ColorF0Red' || event.keyCode === 403) {
+    event.preventDefault(); event.stopImmediatePropagation();
+    if (!event.repeat) location.assign('http://192.168.1.10:8772/?salon=1&direct=1');
+    return;
+  }
+  if (event.key === 'ColorF1Green' || event.keyCode === 404) {
+    event.preventDefault(); event.stopImmediatePropagation();
+    if (!event.repeat) location.assign(landing);
+    return;
+  }
+  if (event.key === 'ColorF2Yellow' || event.keyCode === 405) {
+    event.preventDefault(); event.stopImmediatePropagation();
+    const field = document.querySelector('#channel-query');
+    if (field && !document.querySelector('#list').hidden) field.focus({preventScroll:true});
+    else location.assign(landing);
+    return;
+  }
+  if (isBlue(event) || isInfo(event)) {
+    event.preventDefault(); event.stopImmediatePropagation();
+    if (!event.repeat) toggleHelp(true);
+  }
+}, true);
+</script></body></html>

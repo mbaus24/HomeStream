@@ -1,0 +1,12 @@
+config/
+*.sqlite3
+*.token
+*.pem
+*.key
+*.pkcs8
+*.apk
+*.jks
+__pycache__/
+.env
+*.env
+*.identifiants.xml

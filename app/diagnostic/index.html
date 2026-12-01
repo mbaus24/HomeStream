@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HomeStream — Diagnostic VIDAA</title>
+<style>
+  :root{
+    --bg:#08090c; --panel:#12141a; --panel2:#1a1d26; --line:#2a2f3d;
+    --fg:#eef1f7; --muted:#98a0b3; --accent:#5b8cff; --ok:#3ddc84; --warn:#ffb020; --bad:#ff5c5c;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);
+    font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden}
+  #app{display:flex;flex-direction:column;height:100%}
+  header{padding:14px 24px 8px;border-bottom:1px solid var(--line);flex:0 0 auto}
+  h1{margin:0;font-size:22px;letter-spacing:.5px}
+  h1 span{color:var(--accent)}
+  #devline{color:var(--muted);font-size:13px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  nav{display:flex;gap:8px;padding:10px 24px;flex-wrap:wrap;border-bottom:1px solid var(--line);flex:0 0 auto}
+  nav button{background:var(--panel);color:var(--muted);border:1px solid var(--line);border-radius:999px;
+    padding:8px 16px;font-size:15px}
+  nav button[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#04070f;font-weight:600}
+  main{flex:1 1 auto;overflow-y:auto;padding:18px 24px 40px;scroll-behavior:smooth}
+  section{display:none}
+  section.active{display:block}
+  h2{font-size:18px;margin:22px 0 10px;color:var(--accent)}
+  h2:first-child{margin-top:0}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  td,th{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  th{color:var(--muted);font-weight:500}
+  td.k{color:var(--muted);width:34%}
+  .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600}
+  .ok{background:rgba(61,220,132,.15);color:var(--ok)}
+  .bad{background:rgba(255,92,92,.15);color:var(--bad)}
+  .warn{background:rgba(255,176,32,.15);color:var(--warn)}
+  .btn{background:var(--panel2);border:1px solid var(--line);color:var(--fg);border-radius:10px;
+    padding:12px 18px;font-size:16px;margin:6px 8px 6px 0}
+  .btn:focus,.btn:hover{outline:3px solid var(--accent);outline-offset:2px;background:#22283a}
+  input[type=text]{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--fg);
+    border-radius:10px;padding:12px;font-size:15px}
+  input[type=text]:focus{outline:3px solid var(--accent);outline-offset:1px}
+  #keylog{background:#0b0d12;border:1px solid var(--line);border-radius:10px;padding:10px;
+    font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;height:230px;overflow:auto;white-space:pre}
+  video{width:100%;max-height:52vh;background:#000;border-radius:10px;border:1px solid var(--line)}
+  #stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;margin-top:10px}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+  .stat b{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+  .stat span{font-size:17px;font-variant-numeric:tabular-nums}
+  pre{background:#0b0d12;border:1px solid var(--line);border-radius:10px;padding:12px;
+    font-size:12px;overflow:auto;max-height:45vh;white-space:pre-wrap;word-break:break-word}
+  .hint{color:var(--muted);font-size:13px;margin:6px 0 14px}
+  .focusring{outline:3px solid var(--accent);outline-offset:3px;border-radius:12px}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>HomeStream <span>Diagnostic VIDAA</span></h1>
+    <div id="devline">lecture de l'environnement…</div>
+  </header>
+  <nav id="tabs"></nav>
+  <main id="main"></main>
+</div>
+
+<script>
+"use strict";
+/* Cible : Chrome 77 (navigateur VIDAA). Pas d'optional chaining, pas de ??, pas de replaceAll. */
+
+var REPORT = { generatedAt: new Date().toISOString(), env: {}, keys: {}, codecs: {}, media: {},
+               network: {}, playback: [], notes: [] };
+
+/* ------------------------------------------------------------------ outils */
+function el(tag, attrs, html){
+  var n = document.createElement(tag);
+  if (attrs) for (var k in attrs) n.setAttribute(k, attrs[k]);
+  if (html !== undefined) n.innerHTML = html;
+  return n;
+}
+function esc(s){
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+function row(label, value, status){
+  var v = status ? '<span class="pill '+status+'">'+esc(value)+'</span>' : esc(value);
+  return '<tr><td class="k">'+esc(label)+'</td><td>'+v+'</td></tr>';
+}
+function table(rows){ return '<table>'+rows.join('')+'</table>'; }
+
+/* --------------------------------------------------------------- onglets */
+var TABS = [
+  { id:'env',     label:'1. Environnement' },
+  { id:'keys',    label:'2. Télécommande' },
+  { id:'codecs',  label:'3. Codecs' },
+  { id:'media',   label:'4. API média' },
+  { id:'play',    label:'5. Lecture' },
+  { id:'net',     label:'6. Réseau' },
+  { id:'report',  label:'7. Rapport' }
+];
+var current = 0;
+var nav = document.getElementById('tabs');
+var main = document.getElementById('main');
+
+TABS.forEach(function(t, i){
+  var b = el('button', { type:'button', 'data-i':String(i), role:'tab' }, t.label);
+  b.addEventListener('click', function(){ showTab(i); });
+  nav.appendChild(b);
+  var s = el('section', { id:'sec-'+t.id });
+  main.appendChild(s);
+});
+
+function showTab(i){
+  current = i;
+  var btns = nav.querySelectorAll('button');
+  for (var k = 0; k < btns.length; k++) btns[k].setAttribute('aria-selected', k === i ? 'true' : 'false');
+  var secs = main.querySelectorAll('section');
+  for (var j = 0; j < secs.length; j++) secs[j].classList.toggle('active', j === i);
+  main.scrollTop = 0;
+  if (TABS[i].id === 'codecs' && !sec('codecs').dataset.done) runCodecTests();
+  if (TABS[i].id === 'media' && !sec('media').dataset.done) runMediaApiTests();
+}
+function sec(id){ return document.getElementById('sec-'+id); }
+
+/* ------------------------------------------------------ 1. environnement */
+(function buildEnv(){
+  var s = sec('env');
+  var nav_ = navigator;
+  var mem = nav_.deviceMemory ? nav_.deviceMemory + ' Go' : 'non exposé';
+  var hc  = nav_.hardwareConcurrency ? nav_.hardwareConcurrency + ' cœurs' : 'non exposé';
+  var fs  = document.fullscreenEnabled || document.webkitFullscreenEnabled;
+  var ua  = nav_.userAgent;
+  var m = ua.match(/Chrome\/(\d+)/);
+  REPORT.env = {
+    userAgent: ua, platform: nav_.platform, language: nav_.language,
+    deviceMemory: nav_.deviceMemory || null, hardwareConcurrency: nav_.hardwareConcurrency || null,
+    screen: screen.width + 'x' + screen.height, avail: screen.availWidth + 'x' + screen.availHeight,
+    dpr: window.devicePixelRatio, colorDepth: screen.colorDepth,
+    fullscreen: !!fs, chromeMajor: m ? parseInt(m[1], 10) : null,
+    online: nav_.onLine, cookieEnabled: nav_.cookieEnabled,
+    touch: ('ontouchstart' in window), maxTouchPoints: nav_.maxTouchPoints || 0
+  };
+  var rows = [
+    row('User-Agent', ua),
+    row('Version Chromium', m ? m[1] : 'inconnue', m ? (parseInt(m[1],10) >= 77 ? 'ok' : 'warn') : 'warn'),
+    row('Plateforme', nav_.platform || '—'),
+    row('Langue', nav_.language),
+    row('Écran', screen.width + ' × ' + screen.height + ' (' + window.devicePixelRatio + 'x)'),
+    row('Zone utile', screen.availWidth + ' × ' + screen.availHeight),
+    row('Profondeur couleur', screen.colorDepth + ' bits'),
+    row('Mémoire appareil', mem),
+    row('Cœurs logiques', hc),
+    row('Plein écran (API)', fs ? 'disponible' : 'indisponible', fs ? 'ok' : 'bad'),
+    row('Tactile', ('ontouchstart' in window) ? 'oui' : 'non'),
+    row('En ligne', nav_.onLine ? 'oui' : 'non'),
+    row('Hôte', location.host || '(fichier local)')
+  ];
+  var extra = [
+    row('HDR (media query)', matchMedia('(video-dynamic-range: high)').matches ? 'oui' : 'non'),
+    row('Large gamut', matchMedia('(color-gamut: p3)').matches ? 'P3' :
+        (matchMedia('(color-gamut: rec2020)').matches ? 'rec2020' : 'sRGB')),
+    row('Préférence mouvement réduit', matchMedia('(prefers-reduced-motion: reduce)').matches ? 'oui' : 'non')
+  ];
+  s.innerHTML = '<h2>Navigateur</h2>' + table(rows) +
+    '<h2>Affichage</h2>' + table(extra) +
+    '<h2>Actions</h2><div id="env-actions"></div>' +
+    '<p class="hint">Le plein écran est indispensable : sans lui, la barre d\'adresse reste visible. ' +
+    'Le test demande une interaction, il faut donc appuyer sur OK avec la télécommande.</p>';
+  var box = s.querySelector('#env-actions');
+  var b = el('button', { type:'button', class:'btn' }, 'Passer en plein écran');
+  b.addEventListener('click', function(){
+    var d = document.documentElement;
+    var fn = d.requestFullscreen || d.webkitRequestFullscreen;
+    if (!fn) { alert('Plein écran non disponible'); return; }
+    try {
+      var p = fn.call(d);
+      if (p && p.catch) p.catch(function(e){ alert('Plein écran refusé : ' + e.message); });
+    } catch (e) { alert('Plein écran refusé : ' + e.message); }
+  });
+  box.appendChild(b);
+  var b2 = el('button', { type:'button', class:'btn' }, 'Quitter le plein écran');
+  b2.addEventListener('click', function(){
+    var fn = document.exitFullscreen || document.webkitExitFullscreen;
+    if (fn) fn.call(document);
+  });
+  box.appendChild(b2);
+  document.getElementById('devline').textContent =
+    (m ? 'Chromium ' + m[1] : 'moteur inconnu') + ' · ' + screen.width + '×' + screen.height +
+    ' · ' + (nav_.hardwareConcurrency || '?') + ' cœurs · ' + location.host;
+})();
+
+/* --------------------------------------------------------- 2. télécommande */
+(function buildKeys(){
+  var s = sec('keys');
+  s.innerHTML =
+    '<h2>Touches reçues</h2>' +
+    '<p class="hint">Appuie sur chaque touche de la télécommande. Ce qui n\'apparaît pas ici est ' +
+    'intercepté par VIDAA et devra passer par MQTT (voir architecture §5).</p>' +
+    '<div id="keylog"></div>' +
+    '<h2>Synthèse</h2><div id="keysum">aucune touche pour l\'instant</div>' +
+    '<p class="hint">↑ ↓ changent d\'onglet · OK active · Retour revient au premier onglet.</p>';
+  var log = s.querySelector('#keylog');
+  var seen = {};
+  function push(line){
+    log.textContent = line + '\n' + log.textContent;
+    if (log.textContent.length > 6000) log.textContent = log.textContent.slice(0, 6000);
+  }
+  window.addEventListener('keydown', function(e){
+    var id = e.code || ('kc' + e.keyCode);
+    if (!seen[id]) seen[id] = 0;
+    seen[id]++;
+    REPORT.keys[id] = { key:e.key, code:e.code, keyCode:e.keyCode, count:seen[id] };
+    push(e.keyCode + '\t' + (e.code||'-') + '\t' + (e.key||'-') + (e.repeat ? '\t(répétition)' : ''));
+    var sum = s.querySelector('#keysum');
+    var names = Object.keys(seen).sort();
+    sum.innerHTML = '<span class="pill ok">' + names.length + ' touches distinctes</span> ' +
+      names.map(function(n){ return '<span class="pill">' + esc(n) + ' ×' + seen[n] + '</span>'; }).join(' ');
+    sendReport();
+  });
+})();
+
+/* -------------------------------------------------------------- 3. codecs */
+var MIME = [
+  ['H.264 1080p',      'video/mp4; codecs="avc1.640028"'],
+  ['H.264 4K',         'video/mp4; codecs="avc1.640033"'],
+  ['HEVC 1080p 8bit',  'video/mp4; codecs="hvc1.1.6.L120.90"'],
+  ['HEVC 1080p 10bit', 'video/mp4; codecs="hvc1.2.4.L120.90"'],
+  ['HEVC 4K 10bit',    'video/mp4; codecs="hvc1.2.4.L153.90"'],
+  ['VP9 1080p',        'video/webm; codecs="vp9"'],
+  ['VP9 4K',           'video/webm; codecs="vp09.02.51.10"'],
+  ['AV1 1080p',        'video/mp4; codecs="av01.0.08M.08"'],
+  ['AAC-LC',           'audio/mp4; codecs="mp4a.40.2"'],
+  ['HE-AAC',           'audio/mp4; codecs="mp4a.40.5"'],
+  ['AC-3',             'audio/mp4; codecs="ac-3"'],
+  ['E-AC-3',           'audio/mp4; codecs="ec-3"'],
+  ['DTS',              'audio/mp4; codecs="dtsc"'],
+  ['DTS-HD',           'audio/mp4; codecs="dtsh"'],
+  ['TrueHD',           'audio/mp4; codecs="mlpa"'],
+  ['Opus',             'audio/webm; codecs="opus"'],
+  ['FLAC',             'audio/mp4; codecs="flac"'],
+  ['MP3',              'audio/mpeg']
+];
+function runCodecTests(){
+  var s = sec('codecs');
+  s.dataset.done = '1';
+  var v = document.createElement('video');
+  var mse = window.MediaSource || window.ManagedMediaSource;
+  var rows = [];
+  var counts = { ok:0, no:0, maybe:0 };
+  MIME.forEach(function(pair){
+    var name = pair[0], mime = pair[1];
+    var cp = v.canPlayType(mime) || '';
+    var is = '';
+    if (mse && mse.isTypeSupported) is = mse.isTypeSupported(mime) ? 'oui' : 'non';
+    var verdict = cp === 'probably' ? 'ok' : (cp === 'maybe' ? 'warn' : 'bad');
+    if (cp === 'probably') counts.ok++; else if (cp === 'maybe') counts.maybe++; else counts.no++;
+    REPORT.codecs[name] = { mime: mime, canPlayType: cp || 'non', mse: is || 'n/a' };
+    rows.push('<tr><td>'+esc(name)+'</td><td style="font-size:12px;color:#98a0b3">'+esc(mime)+
+      '</td><td><span class="pill '+verdict+'">'+(cp || 'non')+'</span></td>' +
+      '<td>'+(is ? '<span class="pill '+(is==='oui'?'ok':'bad')+'">'+is+'</span>' : '—')+'</td></tr>');
+  });
+  var head = '<tr><th>Format</th><th>Type MIME</th><th>canPlayType</th><th>MSE</th></tr>';
+  s.innerHTML = '<h2>Codecs</h2>' +
+    '<p class="hint">« non » partout pour le HEVC = le navigateur ne pourra jamais lire la ' +
+    'bibliothèque x265 sans transcodage. C\'est le résultat qui décide de l\'architecture.</p>' +
+    table([head].concat(rows)) +
+    '<h2>Synthèse</h2>' + table([
+      row('Formats « probably »', String(counts.ok), counts.ok > 0 ? 'ok' : 'warn'),
+      row('Formats « maybe »', String(counts.maybe), counts.maybe ? 'warn' : 'ok'),
+      row('Formats refusés', String(counts.no), counts.no ? 'warn' : 'ok'),
+      row('MediaSource', mse ? 'disponible' : 'absent', mse ? 'ok' : 'bad'),
+      row('HLS natif (Safari-like)', v.canPlayType('application/vnd.apple.mpegurl') || 'non',
+          v.canPlayType('application/vnd.apple.mpegurl') ? 'ok' : 'warn')
+    ]);
+  sendReport();
+}
+
+/* ------------------------------------------------------------ 4. API média */
+function runMediaApiTests(){
+  var s = sec('media');
+  s.dataset.done = '1';
+  var v = document.createElement('video');
+  var has = function(x){ return typeof x !== 'undefined' && x !== null; };
+  var rows = [
+    row('MediaSource', has(window.MediaSource) ? 'oui' : 'non', has(window.MediaSource)?'ok':'bad'),
+    row('ManagedMediaSource', has(window.ManagedMediaSource) ? 'oui' : 'non'),
+    row('SourceBuffer', has(window.SourceBuffer) ? 'oui' : 'non', has(window.SourceBuffer)?'ok':'bad'),
+    row('MediaCapabilities', has(navigator.mediaCapabilities) ? 'oui' : 'non'),
+    row('WebCodecs', has(window.VideoDecoder) ? 'oui' : 'non'),
+    row('requestVideoFrameCallback', has(v.requestVideoFrameCallback) ? 'oui' : 'non'),
+    row('getVideoPlaybackQuality', has(v.getVideoPlaybackQuality) ? 'oui' : 'non'),
+    row('Encrypted Media (EME)', has(navigator.requestMediaKeySystemAccess) ? 'oui' : 'non'),
+    row('Picture-in-Picture', has(document.pictureInPictureEnabled) ? 'oui' : 'non'),
+    row('WebSocket', has(window.WebSocket) ? 'oui' : 'non'),
+    row('fetch', has(window.fetch) ? 'oui' : 'non'),
+    row('Service Worker', has(navigator.serviceWorker) ? 'oui' : 'non'),
+    row('localStorage', (function(){ try { localStorage.setItem('t','1'); localStorage.removeItem('t'); return 'oui'; } catch(e){ return 'non'; } })()),
+    row('BroadcastChannel', has(window.BroadcastChannel) ? 'oui' : 'non')
+  ];
+  REPORT.media.api = {
+    mediaSource: has(window.MediaSource),
+    managedMediaSource: has(window.ManagedMediaSource),
+    mediaCapabilities: has(navigator.mediaCapabilities),
+    webCodecs: has(window.VideoDecoder),
+    rvfc: has(v.requestVideoFrameCallback),
+    playbackQuality: has(v.getVideoPlaybackQuality),
+    eme: has(navigator.requestMediaKeySystemAccess),
+    pip: has(document.pictureInPictureEnabled),
+    serviceWorker: has(navigator.serviceWorker)
+  };
+  s.innerHTML = '<h2>API</h2>' + table(rows) +
+    '<h2>Décodage matériel (MediaCapabilities)</h2><div id="mc">test en cours…</div>' +
+    '<h2>Sous-titres</h2><div id="subs">test en cours…</div>';
+
+  var cfgs = [
+    { name:'H.264 1080p30',  vc:'avc1.640028', w:1920, h:1080, fps:30 },
+    { name:'H.264 4K30',     vc:'avc1.640033', w:3840, h:2160, fps:30 },
+    { name:'HEVC 1080p30',   vc:'hvc1.1.6.L120.90', w:1920, h:1080, fps:30 },
+    { name:'HEVC 4K HDR10',  vc:'hvc1.2.4.L153.90', w:3840, h:2160, fps:24, tf:'pq' },
+    { name:'VP9 1080p30',    vc:'vp09.00.40.08', w:1920, h:1080, fps:30 },
+    { name:'AV1 1080p30',    vc:'av01.0.08M.08', w:1920, h:1080, fps:30 }
+  ];
+  var box = s.querySelector('#mc');
+  if (!navigator.mediaCapabilities || !navigator.mediaCapabilities.decodingInfo){
+    box.innerHTML = '<p class="pill warn">API absente : décision impossible, il faudra mesurer en lecture réelle.</p>';
+    REPORT.media.decodingInfo = 'absent';
+  } else {
+    var out = [];
+    var pending = cfgs.length;
+    cfgs.forEach(function(c){
+      var cfg = { type:'file', video:{ contentType:'video/mp4; codecs="'+c.vc+'"',
+        width:c.w, height:c.h, framerate:c.fps, bitrate: c.w > 2000 ? 40000000 : 12000000 } };
+      if (c.tf) cfg.video.transferFunction = c.tf;
+      navigator.mediaCapabilities.decodingInfo(cfg).then(function(r){
+        out.push(row(c.name, (r.supported ? 'oui' : 'non') + (r.smooth ? ' · fluide' : '') +
+          (r.powerEfficient ? ' · efficace' : ''), r.supported ? 'ok' : 'bad'));
+        REPORT.media[c.name] = r;
+        if (--pending === 0) box.innerHTML = table(out);
+      }).catch(function(e){
+        out.push(row(c.name, 'erreur: ' + e.message, 'bad'));
+        if (--pending === 0) box.innerHTML = table(out);
+      });
+    });
+  }
+
+  /* Sous-titres : WebVTT doit passer, SRT/ASS ne sont pas des formats navigateur. */
+  var subBox = s.querySelector('#subs');
+  var vtt = 'WEBVTT\n\n00:00:00.000 --> 00:00:05.000\nSous-titre WebVTT OK\n';
+  var track = document.createElement('track');
+  track.kind = 'subtitles';
+  track.label = 'test';
+  track.srclang = 'fr';
+  track.src = URL.createObjectURL(new Blob([vtt], { type:'text/vtt' }));
+  var vs = document.createElement('video');
+  vs.appendChild(track); vs.style.display = 'none'; document.body.appendChild(vs);
+  setTimeout(function(){
+    var n = vs.textTracks.length;
+    var mode = n ? vs.textTracks[0].mode : 'aucune';
+    REPORT.media.subtitles = { webvttTracks: n, mode: mode };
+    subBox.innerHTML = table([
+      row('WebVTT (piste <track>)', n ? 'piste créée (' + mode + ')' : 'échec', n ? 'ok' : 'bad'),
+      row('SRT natif', 'non — conversion en WebVTT nécessaire', 'warn'),
+      row('ASS/SSA natif', 'non — rendu côté serveur ou conversion nécessaire', 'warn')
+    ]);
+    document.body.removeChild(vs);
+    sendReport();
+  }, 600);
+}
+
+/* -------------------------------------------------------------- 5. lecture */
+(function buildPlay(){
+  var s = sec('play');
+  s.innerHTML =
+    '<h2>Source</h2>' +
+    '<p class="hint">Colle une URL accessible depuis le projecteur (Jellyfin, HLS, MP4). ' +
+    'Le même test lancé sur plusieurs fichiers donne le tableau des capacités réelles.</p>' +
+    '<input type="text" id="url" placeholder="http://192.168.1.10:8096/… ou https://…/stream.m3u8">' +
+    '<div id="presets" style="margin-top:8px"></div>' +
+    '<div style="margin-top:10px">' +
+      '<button class="btn" id="go" type="button">Lire</button>' +
+      '<button class="btn" id="stop" type="button">Arrêter</button>' +
+      '<button class="btn" id="fs" type="button">Plein écran</button>' +
+    '</div>' +
+    '<h2>Lecteur</h2><video id="v" controls playsinline></video>' +
+    '<div id="stats"></div>' +
+    '<h2>Journal</h2><pre id="plog">—</pre>';
+
+  var v = s.querySelector('#v');
+  var stats = s.querySelector('#stats');
+  var plog = s.querySelector('#plog');
+  var timer = null, t0 = 0, firstFrame = null, playingMs = null;
+  var lastFrames = -1, lastTime = 0, currentEntry = null;
+  var hls = null, dash = null, libraries = {};
+
+  function clearStream(){
+    if (hls) hls.destroy();
+    if (dash) dash.reset();
+    hls = null;
+    dash = null;
+  }
+  function loadLibrary(file, globalName){
+    if (!libraries[file]) {
+      libraries[file] = new Promise(function(resolve, reject){
+        var script = document.createElement('script');
+        script.src = 'vendor/' + file;
+        script.onload = function(){ resolve(window[globalName]); };
+        script.onerror = function(){ delete libraries[file]; reject(new Error(globalName + ' indisponible')); };
+        document.head.appendChild(script);
+      });
+    }
+    return libraries[file];
+  }
+
+  function log(m){
+    plog.textContent = (plog.textContent === '—' ? '' : plog.textContent) +
+      '[' + ((performance.now() - t0) / 1000).toFixed(2) + 's] ' + m + '\n';
+  }
+  function stat(label, val){
+    var d = document.createElement('div');
+    d.className = 'stat';
+    d.innerHTML = '<b>' + esc(label) + '</b><span>' + esc(val) + '</span>';
+    return d;
+  }
+  function render(){
+    var q = v.getVideoPlaybackQuality ? v.getVideoPlaybackQuality() : null;
+    var total = q ? q.totalVideoFrames : -1;
+    var dropped = q ? q.droppedVideoFrames : -1;
+    var buf = 0;
+    try { if (v.buffered.length) buf = v.buffered.end(v.buffered.length - 1) - v.currentTime; } catch(e){}
+    var res = v.videoWidth ? v.videoWidth + '×' + v.videoHeight : '—';
+    var fps = 0;
+    if (total >= 0 && lastFrames >= 0 && lastTime) {
+      fps = (total - lastFrames) / ((performance.now() - lastTime) / 1000);
+    }
+    var dropRate = (total > 0 && dropped >= 0) ? (100 * dropped / total).toFixed(2) + ' %' : '—';
+    lastFrames = total; lastTime = performance.now();
+    stats.innerHTML = '';
+    stats.appendChild(stat('Résolution', res));
+    stats.appendChild(stat('Images décodées', total >= 0 ? String(total) : 'n/a'));
+    stats.appendChild(stat('Images perdues', dropped >= 0 ? String(dropped) : 'n/a'));
+    stats.appendChild(stat('Taux de perte', dropRate));
+    stats.appendChild(stat('Images/s observées', fps ? fps.toFixed(1) : '—'));
+    stats.appendChild(stat('Tampon', buf.toFixed(1) + ' s'));
+    stats.appendChild(stat('Position', v.currentTime.toFixed(1) + ' s'));
+    stats.appendChild(stat('Durée', isFinite(v.duration) ? v.duration.toFixed(0) + ' s' : 'live'));
+    stats.appendChild(stat('Prêt', v.readyState));
+    stats.appendChild(stat('Réseau', v.networkState));
+    stats.appendChild(stat('Début de lecture', playingMs === null ? '—' : playingMs + ' ms'));
+    stats.appendChild(stat('Première image', firstFrame === null ? '—' : firstFrame + ' ms'));
+    if (currentEntry) {
+      var entry = currentEntry;
+      entry.resolution = res;
+      entry.totalFrames = total;
+      entry.dropped = dropped;
+      entry.dropRate = dropRate;
+      entry.fps = fps ? Number(fps.toFixed(1)) : null;
+      entry.startupMs = playingMs;
+      entry.firstFrameMs = firstFrame;
+      entry.readyState = v.readyState;
+      entry.currentTime = Number(v.currentTime.toFixed(2));
+      entry.duration = isFinite(v.duration) ? Number(v.duration.toFixed(2)) : null;
+      entry.paused = v.paused;
+      entry.ended = v.ended;
+      entry.muted = v.muted;
+      entry.errorCode = v.error ? v.error.code : null;
+      entry.audioTracks = v.audioTracks ? v.audioTracks.length : null;
+      entry.audioDecodedBytes = typeof v.webkitAudioDecodedByteCount === 'number'
+        ? v.webkitAudioDecodedByteCount : null;
+      entry.videoTracks = v.videoTracks ? v.videoTracks.length : null;
+    }
+  }
+  function start(){
+    var url = s.querySelector('#url').value.trim();
+    if (!url) { alert('URL vide'); return; }
+    t0 = performance.now();
+    firstFrame = null; playingMs = null; lastFrames = -1; lastTime = 0;
+    var source;
+    try { source = new URL(url, location.href); }
+    catch (e) { alert('URL invalide'); return; }
+    var entry = { url: source.origin + source.pathname };
+    currentEntry = entry;
+    REPORT.playback.push(entry);
+    plog.textContent = '';
+    log('chargement ' + entry.url);
+    clearStream();
+    function fail(error){
+      if (currentEntry !== entry) return;
+      entry.playError = error.name;
+      log('Lecture impossible : ' + error.name);
+      render(); sendReport();
+    }
+    function play(){
+      var promise = v.play();
+      if (promise) promise.catch(fail);
+    }
+    function direct(engine){
+      entry.engine = engine;
+      v.src = url;
+      v.load();
+      play();
+    }
+    var streamParams = new URLSearchParams(location.search);
+    var explicitHls = streamParams.get('format') === 'hls' && streamParams.get('play') === url;
+    if (explicitHls || /\.m3u8$/i.test(source.pathname)) {
+      loadLibrary('hls.light.min.js','Hls').then(function(Hls){
+        if (currentEntry !== entry) return;
+        if (!Hls || !Hls.isSupported()) {
+          if (v.canPlayType('application/vnd.apple.mpegurl')) direct('hls-native');
+          else fail(new Error('HLS indisponible'));
+          return;
+        }
+        entry.engine = 'hls.js';
+        entry.engineVersion = Hls.version;
+        var adaptiveTest = source.origin === location.origin && source.pathname === '/hls-test/adaptive.m3u8';
+        var options = adaptiveTest ? {enableWorker:false,startLevel:0} : {enableWorker:false};
+        if (source.origin === 'http://192.168.1.10:8774' && source.pathname.indexOf('/api/stream/') === 0) {
+          options.xhrSetup = function(xhr, requestUrl){
+            var target = new URL(requestUrl);
+            if (target.protocol === 'https:' && target.hostname.endsWith('.ttvnw.net')) {
+              xhr.open('GET', source.origin + '/api/proxy?url=' + encodeURIComponent(btoa(requestUrl)));
+            }
+          };
+        }
+        hls = new Hls(options);
+        entry.levelChanges = [];
+        hls.on(Hls.Events.LEVEL_SWITCHED,function(event,data){
+          if (currentEntry !== entry) return;
+          var level = hls.levels[data.level];
+          entry.levelChanges.push({level:data.level, height:level.height, bitrate:level.bitrate,
+                                   position:Number(v.currentTime.toFixed(2)), automatic:hls.autoLevelEnabled});
+        });
+        hls.on(Hls.Events.ERROR,function(event,data){
+          if (data.fatal && currentEntry === entry) {
+            entry.hlsError = data.details;
+            fail(new Error(data.details));
+          }
+        });
+        hls.on(Hls.Events.MANIFEST_PARSED, play);
+        hls.attachMedia(v);
+        hls.loadSource(source.href);
+      }).catch(fail);
+    } else if (/\.mpd$/i.test(source.pathname)) {
+      loadLibrary('dash.all.min.js','dashjs').then(function(dashjs){
+        if (currentEntry !== entry) return;
+        if (!dashjs || !window.MediaSource) {
+          fail(new Error('DASH indisponible'));
+          return;
+        }
+        entry.engine = 'dash.js';
+        dash = dashjs.MediaPlayer().create();
+        entry.engineVersion = dash.getVersion();
+        dash.on(dashjs.MediaPlayer.events.ERROR,function(event){
+          if (currentEntry !== entry) return;
+          entry.dashError = event.error && event.error.code || null;
+          render(); sendReport();
+        });
+        dash.initialize(v, source.href, true);
+      }).catch(fail);
+    } else {
+      direct('html5');
+    }
+    if (v.requestVideoFrameCallback) {
+      v.requestVideoFrameCallback(function(now, meta){
+        if (currentEntry === entry && firstFrame === null) {
+          firstFrame = Math.round(performance.now() - t0);
+          log('première image à ' + firstFrame + ' ms (' + meta.width + '×' + meta.height +
+              ', ' + (meta.presentedFrames) + ' images présentées)');
+        }
+      });
+    }
+    if (timer) clearInterval(timer);
+    var tick = 0;
+    timer = setInterval(function(){ render(); if (++tick % 5 === 0) sendReport(); }, 1000);
+    render();
+  }
+  ['loadedmetadata','loadeddata','canplay','playing','waiting','stalled','suspend','error','ended']
+    .forEach(function(ev){
+      v.addEventListener(ev, function(){
+        log(ev + (ev === 'error' && v.error ? ' code ' + v.error.code : ''));
+        if (ev === 'playing' && currentEntry && playingMs === null) {
+          playingMs = Math.round(performance.now() - t0);
+        }
+        if (ev === 'playing' || ev === 'ended' || ev === 'error') {
+          render(); sendReport();
+        }
+      });
+    });
+  s.querySelector('#go').addEventListener('click', start);
+  window.__hsPlay = start;
+
+  /* Sources de test légitimes (échantillons publics, 10 s) */
+  var PRESETS = [
+    ['HLS local', 'hls-test/stream.m3u8'],
+    ['HLS adaptatif local', 'hls-test/adaptive.m3u8'],
+    ['DASH local', 'dash-test/manifest.mpd'],
+    ['H.264 1080p', 'https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/1080/Big_Buck_Bunny_1080_10s_30MB.mp4'],
+    ['HEVC 1080p', 'https://test-videos.co.uk/vids/jellyfish/mp4/h265/1080/Jellyfish_1080_10s_30MB.mp4'],
+    ['HEVC 1080p (2)', 'https://test-videos.co.uk/vids/bigbuckbunny/mp4/h265/1080/Big_Buck_Bunny_1080_10s_30MB.mp4']
+  ];
+  var pbox = s.querySelector('#presets');
+  PRESETS.forEach(function(p){
+    var b = el('button', { type:'button', class:'btn' }, p[0]);
+    b.addEventListener('click', function(){
+      s.querySelector('#url').value = p[1];
+      start();
+    });
+    pbox.appendChild(b);
+  });
+  var audioTests = el('div', {});
+  audioTests.appendChild(el('p', { class:'hint' }, 'Tests audio : une tonalité faible de cinq secondes.'));
+  [['AAC stéréo', 'aac'], ['E-AC-3 stéréo', 'eac3'], ['DTS stéréo', 'dca']].forEach(function(p){
+    var b = el('button', { type:'button', class:'btn' }, p[0]);
+    b.addEventListener('click', function(){
+      s.querySelector('#url').value = new URL('audio-tests/' + p[1] + '.mkv', location.href).href;
+      v.muted = false;
+      start();
+    });
+    audioTests.appendChild(b);
+  });
+  pbox.appendChild(audioTests);
+  s.querySelector('#stop').addEventListener('click', function(){
+    v.pause();
+    render(); sendReport();
+    currentEntry = null;
+    clearStream();
+    v.removeAttribute('src'); v.load();
+    if (timer) clearInterval(timer);
+    log('arrêt');
+  });
+  s.querySelector('#fs').addEventListener('click', function(){
+    var fn = v.requestFullscreen || v.webkitRequestFullscreen;
+    if (fn) fn.call(v);
+  });
+
+  /* Lecture automatique pilotée depuis le NAS : …/?play=<url encodee> */
+  try {
+    var params = new URLSearchParams(location.search);
+    var auto = params.get('play');
+    if (params.get('audio') === '1' && !auto && params.get('network') !== '1') showTab(4);
+    if (auto) {
+      s.querySelector('#url').value = auto;
+      v.muted = true;          /* l'autoplay silencieux est toujours autorisé */
+      showTab(4);
+      start();
+    }
+  } catch (e) { /* URLSearchParams absent : saisie manuelle */ }
+})();
+
+/* --------------------------------------------------------------- 6. réseau */
+(function buildNet(){
+  var s = sec('net');
+  s.innerHTML =
+    '<h2>Débit descendant</h2>' +
+    '<p class="hint">Télécharge un fichier de test depuis le NAS et mesure le débit réel du lien Wi-Fi.</p>' +
+    '<input type="text" id="nurl" placeholder="http://192.168.1.10:8770/sample.bin">' +
+    '<div style="margin-top:10px"><button class="btn" id="nrun" type="button">Mesurer</button></div>' +
+    '<pre id="nres">—</pre>';
+  var input = s.querySelector('#nurl');
+  var output = s.querySelector('#nres');
+  var button = s.querySelector('#nrun');
+  input.value = new URL('sample.bin', location.href).href;
+
+  async function measure(url){
+    var controller = new AbortController();
+    var timer = setTimeout(function(){ controller.abort(); }, 15000);
+    var t = performance.now(), bytes = 0;
+    try {
+      var response = await fetch(url, {cache:'no-store', signal:controller.signal});
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      if (response.body && response.body.getReader) {
+        var reader = response.body.getReader();
+        for (;;) {
+          var chunk = await reader.read();
+          if (chunk.done) break;
+          bytes += chunk.value.byteLength;
+        }
+      } else {
+        bytes = (await response.arrayBuffer()).byteLength;
+      }
+      var seconds = (performance.now() - t) / 1000;
+      if (!bytes || seconds <= 0) throw new Error('réponse vide');
+      return {bytes:bytes, seconds:seconds, mbps:bytes * 8 / seconds / 1e6};
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function run(count){
+    if (button.disabled) return;
+    var url;
+    try { url = new URL(input.value.trim(), location.href); }
+    catch (e) { output.textContent = 'URL invalide'; return; }
+    button.disabled = true;
+    var samples = [];
+    REPORT.network = {url:url.origin + url.pathname, samples:samples};
+    try {
+      for (var i = 0; i < count; i++) {
+        output.textContent = 'Mesure ' + (i + 1) + '/' + count + '…';
+        samples.push(await measure(url.href));
+      }
+      var rates = samples.map(function(sample){ return sample.mbps; }).sort(function(a,b){return a-b;});
+      var median = rates[Math.floor(rates.length / 2)];
+      Object.assign(REPORT.network, samples[samples.length - 1], {medianMbps:median});
+      output.textContent = 'Débit médian : ' + median.toFixed(1) + ' Mbit/s (' + count + ' mesure' + (count > 1 ? 's' : '') + ')';
+    } catch (e) {
+      REPORT.network.error = e.name;
+      output.textContent = 'Échec : ' + e.message;
+    } finally {
+      button.disabled = false;
+      sendReport();
+    }
+  }
+  button.addEventListener('click', function(){ run(1); });
+  var params = new URLSearchParams(location.search);
+  if (params.get('network') === '1' && !params.get('play')) {
+    showTab(5);
+    run(3);
+  }
+})();
+
+/* -------------------------------------------------------------- 7. rapport */
+(function buildReport(){
+  var s = sec('report');
+  s.innerHTML =
+    '<h2>Rapport</h2>' +
+    '<p class="hint">Envoie ce JSON à Martin (copier/coller) ou télécharge-le. Il alimente ' +
+    'docs/rapports/ et fixe les choix de la phase 3.</p>' +
+    '<div><button class="btn" id="rgen" type="button">Générer</button>' +
+    '<button class="btn" id="rdl" type="button">Télécharger</button></div>' +
+    '<pre id="rout">—</pre>';
+  var out = s.querySelector('#rout');
+  function build(){
+    REPORT.notes.push('Touches vues : ' + Object.keys(REPORT.keys).join(', '));
+    out.textContent = JSON.stringify(REPORT, null, 2);
+    return out.textContent;
+  }
+  s.querySelector('#rgen').addEventListener('click', build);
+  s.querySelector('#rdl').addEventListener('click', function(){
+    var txt = build();
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([txt], { type:'application/json' }));
+    a.download = 'homestream-diagnostic.json';
+    a.click();
+  });
+})();
+
+/* ------------------------------------------------------- envoi du rapport */
+var reportTimer = null;
+function sendReport(){
+  if (reportTimer) clearTimeout(reportTimer);
+  reportTimer = setTimeout(function(){
+    REPORT.generatedAt = new Date().toISOString();
+    try {
+      fetch('report', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(REPORT) })['catch'](function(){});
+    } catch (e) { /* hors ligne : le rapport reste consultable dans l'onglet 7 */ }
+  }, 1500);
+}
+
+/* ------------------------------------------------- navigation télécommande */
+window.addEventListener('keydown', function(e){
+  var tag = (e.target && e.target.tagName) || '';
+  if (tag === 'INPUT' || tag === 'TEXTAREA') {
+    if (e.key === 'Escape' || e.keyCode === 461 || e.key === 'GoBack') e.target.blur();
+    return;
+  }
+  var code = e.keyCode;
+  var isUp = code === 38, isDown = code === 40, isLeft = code === 37, isRight = code === 39;
+  var isOk = code === 13, isBack = code === 8 || code === 27 || code === 461 || code === 10009;
+
+  if (isLeft || isRight) {
+    showTab((current + (isRight ? 1 : TABS.length - 1)) % TABS.length);
+    e.preventDefault(); return;
+  }
+  if (isBack) { showTab(0); e.preventDefault(); return; }
+  if (isUp || isDown) {
+    var focusables = Array.prototype.slice.call(main.querySelectorAll('.active .btn, .active input'));
+    var idx = focusables.indexOf(document.activeElement);
+    if (idx >= 0) {
+      var next = idx + (isDown ? 1 : -1);
+      if (next >= 0 && next < focusables.length) { focusables[next].focus(); e.preventDefault(); return; }
+    }
+    main.scrollTop += isDown ? 120 : -120;
+    e.preventDefault(); return;
+  }
+  if (isOk && document.activeElement && document.activeElement.classList.contains('btn')) {
+    document.activeElement.click();
+    e.preventDefault();
+  }
+});
+
+showTab(0);
+
+/* Les tests de capacités sont peu coûteux : on les lance d'emblée pour que le
+   rapport soit envoyé au NAS sans manipulation à la télécommande. */
+setTimeout(function(){ runCodecTests(); runMediaApiTests(); }, 700);
+</script>
+</body>
+</html>

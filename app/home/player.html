@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lecture · HomeStream</title>
+<link rel="stylesheet" href="/screen.css">
+<script src="/remote.js" defer></script>
+<script src="/player.js" defer></script>
+</head>
+<body>
+<main>
+<a id="back" href="/catalog">Retour à la médiathèque</a>
+<a id="fallback" href="http://192.168.1.10:8096/web/index.html">Ouvrir dans Jellyfin</a>
+<h1 id="title">Lecture</h1>
+<p id="notice" role="status"></p>
+<video id="video" controls playsinline preload="metadata" hidden></video>
+<p id="play-actions" hidden>
+<button id="toggle" type="button">Lire</button>
+<button id="full" type="button">Plein écran</button>
+<label id="language" hidden>Piste audio <select id="track"></select></label>
+<label id="subtitles-label" hidden>Sous-titres <select id="subtitles"><option value="">Désactivés</option></select></label>
+</p>
+</main>
+</body>
+</html>

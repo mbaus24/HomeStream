@@ -1,0 +1,14 @@
+services:
+  privch:
+    image: ghcr.io/fatihbtw/privch:latest
+    restart: unless-stopped
+    ports: ["192.168.1.10:8774:3000"]
+    environment:
+      INSTANCE_URL: http://192.168.1.10:8774
+    volumes:
+      - type: bind
+        source: /mnt/tank/homestream/deploy/privch-salon/salon.html
+        target: /public/salon.html
+        read_only: true
+        bind:
+          create_host_path: false

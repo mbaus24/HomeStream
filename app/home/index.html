@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HomeStream</title>
+<link rel="stylesheet" href="/screen.css?v=salon-clavier">
+<script src="/remote.js?v=salon-focus" defer></script>
+</head>
+<body class="launcher launcher-home">
+<a class="skip-link" href="#jellyfin">Aller aux applications</a>
+<main>
+<header><h1>HomeStream</h1></header>
+<div class="launcher-grid">
+<section aria-labelledby="library"><h2 id="library" tabindex="-1">Médiathèque</h2>
+<div class="cards">
+<a class="tile-jellyfin" data-service="jellyfin" data-initial-focus id="jellyfin" href="http://192.168.1.10:8096/web/index.html">Jellyfin</a>
+<a class="tile-immich" data-service="immich" href="http://192.168.1.10:30041/albums">Immich</a>
+</div></section>
+<section aria-labelledby="live"><h2 id="live">Télévision en direct</h2>
+<div class="cards">
+<button class="tile-free-tv" data-service="free-tv" type="button" data-app="/api/live/free-tv">Free TV</button>
+<button class="tile-molotov" data-service="molotov" type="button" data-app="/api/live/molotov">Molotov</button>
+</div></section>
+<!-- WEB_MODULES -->
+</div>
+<p id="status" role="status"></p>
+</main>
+<footer>
+  <a href="/status">Services</a>
+  <!-- SHARE_LINK -->
+  <!-- SALON_REOPEN -->
+  <a id="diagnostic-link" href="http://192.168.1.10:8770/">Diagnostic</a>
+  <button id="remote-help-button" type="button" aria-haspopup="dialog">Aide</button>
+</footer>
+<dialog id="remote-help" aria-labelledby="remote-help-title">
+  <h2 id="remote-help-title">Télécommande Hisense</h2>
+  <dl>
+    <dt>Flèches · OK</dt><dd>Choisir et ouvrir une application</dd>
+    <dt>Rouge</dt><dd>Médiathèque</dd>
+    <dt>Vert</dt><dd>Télévision en direct</dd>
+    <dt>Jaune</dt><dd>Vidéos en ligne</dd>
+    <dt>Bleu</dt><dd>Diagnostic</dd>
+    <dt>Info</dt><dd>Afficher ou fermer cette aide</dd>
+    <dt>Maison</dt><dd>Revenir à l’accueil VIDAA</dd>
+  </dl>
+  <button id="remote-help-close" type="button" autofocus>Fermer</button>
+</dialog>
+</body>
+</html>

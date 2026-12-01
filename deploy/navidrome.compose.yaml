@@ -1,0 +1,22 @@
+services:
+  navidrome:
+    image: navidrome/navidrome:0.64.2
+    user: "950:950"
+    restart: unless-stopped
+    ports: ["192.168.1.10:4533:4533"]
+    environment:
+      TZ: Europe/Paris
+      ND_LOGLEVEL: info
+      ND_ENABLEINSIGHTSCOLLECTOR: "false"
+    volumes:
+      - type: bind
+        source: /mnt/tank/homestream/config/navidrome
+        target: /data
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /mnt/tank/media/music
+        target: /music
+        read_only: true
+        bind:
+          create_host_path: false
