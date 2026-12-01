@@ -21,7 +21,7 @@ Le raccourci vert suivi d’OK a ouvert Free TV pendant l’essai sur le Hisense
 
 Sur grand écran, les six tuiles tiennent en deux lignes. Utiliser **Aide** pour retrouver le guide des touches depuis l’accueil.
 
-Chaque service a une illustration et un accent de couleur. Jellyfin est turquoise, Immich corail, Free TV ambre, Molotov rose, Invidious rouge et Privch violet. Les titres restent visibles sur un fond assombri. Le contour jaune marque la sélection au déplacement avec les flèches.
+Chaque service a une illustration et un accent de couleur. Jellyfin est turquoise, Immich corail, Free TV ambre, Prime Video bleu, Invidious rouge et Privch violet. Les titres restent visibles sur un fond assombri. Le contour jaune marque la sélection au déplacement avec les flèches.
 
 ## Ouverture au réveil
 
@@ -41,7 +41,7 @@ L’ouverture par le raccourci de l’accueil HomeStream passe automatiquement p
 
 ## Navigation dans les apps
 
-- Sur l’accueil, Gauche depuis Molotov sélectionne Immich. Les tuiles sont prioritaires dans la direction de la flèche. Bas depuis la dernière rangée donne accès aux commandes du bas.
+- Sur l’accueil, Gauche depuis Prime Video sélectionne Immich. Les tuiles sont prioritaires dans la direction de la flèche. Bas depuis la dernière rangée donne accès aux commandes du bas.
 - Sur YouTube, **Pour toi** présente les vidéos longues des chaînes importées. Appuyer sur Retour dans la recherche rend la sélection à la navigation. Dans une vidéo, Retour quitte d’abord le plein écran, puis ramène à la liste précédente ou à Pour toi. Depuis Pour toi, Retour ouvre HomeStream.
 - Sur Twitch, Retour ramène de la lecture aux favoris et de la liste à HomeStream. Les miniatures et le statut des profils sont réutilisés pendant trois minutes.
 
@@ -52,3 +52,5 @@ Dans YouTube, **Abonnements** est accessible sans connexion depuis le réseau lo
 **Pour toi** s’enrichit des vidéos déjà regardées dans le navigateur du salon. Il propose également des chaînes nouvelles. **Abonnements** conserve les vidéos récentes et les chaînes déjà suivies.
 
 Dans le lecteur Twitch, **Plein écran** ou **F** bascule de la vidéo avec le chat et le titre à la vidéo seule. **Retour** réaffiche le chat avant de revenir aux favoris. Dans YouTube, **Bas** sélectionne la barre et **Gauche/Droite** avancent par grands sauts. Au pointeur, clique ou fais glisser le curseur vers la position voulue.
+
+**Prime Video** ouvre l’application native du Hisense. Depuis l’accueil, Vert sélectionne Free TV. Bas sélectionne Prime Video et OK l’ouvre.

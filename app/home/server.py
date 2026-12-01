@@ -30,6 +30,7 @@ SHARE_ROUTES = ("/api/share/pair", "/api/share/youtube")
 APPS = {
     "/api/live/free-tv": "2527",
     "/api/live/molotov": "287",
+    "/api/live/prime-video": "2",
 }
 STATIC = { "/screen.css": "screen.css", "/remote.js": "remote.js", "/catalog": "catalog.html", "/catalog.js": "catalog.js", "/player": "player.html", "/player.js": "player.js", "/series": "series.html", "/series.js": "series.js"}
 STATIC.update({"/status": "status.html", "/status.js": "status.js", "/share-phone.js": "share-phone.js", "/lancer-salon": "launch-salon.html", "/partage-android.apk": "HomeStream-Partage.apk"})

@@ -76,7 +76,7 @@ video { display: block; width: 100%; max-height: 65vh; background: #000; }
 .launcher .tile-jellyfin { --tile-art: url('/art/jellyfin.webp'); --tile-accent: #4ae8ee; }
 .launcher .tile-immich { --tile-art: url('/art/immich.webp'); --tile-accent: #ffa487; }
 .launcher .tile-free-tv { --tile-art: url('/art/free-tv.webp'); --tile-accent: #ffcd68; }
-.launcher .tile-molotov { --tile-art: url('/art/molotov.webp'); --tile-accent: #ff929f; }
+.launcher .tile-prime-video { --tile-art: radial-gradient(ellipse at 86% 45%, #0879b8, #103f68 55%, #112335 82%); --tile-accent: #69d7ff; }
 .launcher .tile-invidious { --tile-art: url('/art/invidious.webp'); --tile-accent: #ff6d75; }
 .launcher .tile-privch { --tile-art: url('/art/privch.webp'); --tile-accent: #cbadff; }
 

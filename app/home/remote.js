@@ -55,7 +55,8 @@ function rememberService(control) {
 function initialService() {
   try {
     const previous = localStorage.getItem(lastServiceKey);
-    return services.find(control => control.dataset.service === previous);
+    const service = previous === 'molotov' ? 'prime-video' : previous;
+    return services.find(control => control.dataset.service === service);
   } catch {
     return undefined;
   }
