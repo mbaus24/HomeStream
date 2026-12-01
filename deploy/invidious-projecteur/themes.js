@@ -87,7 +87,7 @@ addEventListener('DOMContentLoaded', function () {
   const keys = {13:'Enter',37:'ArrowLeft',38:'ArrowUp',39:'ArrowRight',40:'ArrowDown'};
   function start() {
     const contents = document.querySelector('#contents');
-    if (!contents) return;
+    if (!contents || location.pathname === '/watch') return;
     const back = document.createElement('a');
     back.href = salon;
     back.className = 'homestream-back';
@@ -227,6 +227,8 @@ addEventListener('DOMContentLoaded', function () {
 // HomeStream : mode salon des pages de lecture Invidious.
 (() => {
   if (location.pathname !== '/watch') return;
+  document.documentElement.classList.add('homestream-player-page');
+  let helpOpen = () => false;
   function returnToList() {
     let referrer;
     try { referrer = new URL(document.referrer); } catch {}
@@ -254,7 +256,6 @@ addEventListener('DOMContentLoaded', function () {
     else returnToList();
   },true);
   if (new URLSearchParams(location.search).get('listen') === '1') return;
-  let helpOpen = () => false;
   function start() {
     const stage = document.querySelector('#player-container');
     const contents = document.querySelector('#contents');
@@ -269,23 +270,22 @@ addEventListener('DOMContentLoaded', function () {
     const ranges = () => player ? player.seekable() : video.seekable;
     const withMediaEvent = (event, handler) =>
       player ? player.on(event, handler) : video.addEventListener(event, handler);
-    let cinema = false;
     let hideTimer;
-    let previousSiblings = [];
     const icons = {
       back: '<svg viewBox="0 0 24 24"><path d="M10 19 3 12l7-7 1.4 1.4L6.8 11H21v2H6.8l4.6 4.6z"/></svg>',
       rewind: '<svg viewBox="0 0 24 24"><path d="M12 5V2L7 6.5 12 11V8a6 6 0 1 1-6 6H4a8 8 0 1 0 8-9z"/></svg>',
       play: '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',
       pause: '<svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>',
       forward: '<svg viewBox="0 0 24 24"><path d="M12 5V2l5 4.5L12 11V8a6 6 0 1 0 6 6h2a8 8 0 1 1-8-9z"/></svg>',
-      fullscreen: '<svg viewBox="0 0 24 24"><path d="M4 9V4h5v2H6v3zm16 0h-2V6h-3V4h5v5zM4 15h2v3h3v2H4zm14 3v-3h2v5h-5v-2z"/></svg>',
-      details: '<svg viewBox="0 0 24 24"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16z"/></svg>'
+      fullscreen: '<svg viewBox="0 0 24 24"><path d="M4 9V4h5v2H6v3zm16 0h-2V6h-3V4h5v5zM4 15h2v3h3v2H4zm14 3v-3h2v5h-5v-2z"/></svg>'
     };
     const toolbar = document.createElement('div');
     toolbar.className = 'salon-toolbar';
     toolbar.setAttribute('role', 'group');
     toolbar.setAttribute('aria-label', 'Commandes de lecture');
-    const caption = document.createElement('p');
+    const playerBar = document.createElement('header');
+    playerBar.className = 'salon-player-bar';
+    const caption = document.createElement('h1');
     caption.className = 'salon-caption';
     caption.textContent = document.querySelector('h1')?.textContent.trim() || document.title;
     const timeline = document.createElement('div');
@@ -361,7 +361,6 @@ addEventListener('DOMContentLoaded', function () {
       if (!isPlaying) reveal();
     }
     function reveal() {
-      if (!cinema) return;
       toolbar.hidden = false;
       clearTimeout(hideTimer);
       if (!playing() || toolbar.contains(document.activeElement)) return;
@@ -370,7 +369,7 @@ addEventListener('DOMContentLoaded', function () {
     function playVideo() {
       const result = active.play();
       result?.catch(() => {
-        if (cinema) showMessage('Appuie sur Lecture pour démarrer.');
+        showMessage('Appuie sur Lecture pour démarrer.');
       });
     }
     function togglePlayback() {
@@ -384,7 +383,7 @@ addEventListener('DOMContentLoaded', function () {
         document.exitFullscreen().catch(() => {});
       } else if (stage.requestFullscreen) {
         stage.requestFullscreen({navigationUI: 'hide'}).catch(() => {
-          if (cinema) showMessage('Le navigateur a refusé le plein écran.');
+          showMessage('Le navigateur a refusé le plein écran.');
         });
       } else {
         showMessage('Le navigateur ne propose pas le plein écran.');
@@ -426,31 +425,6 @@ addEventListener('DOMContentLoaded', function () {
       previewing = false;
       syncTimeline();
     });
-    function enableCinema() {
-      cinema = true;
-      const siblings = Array.from(contents.children).filter(node => node !== stage && !node.contains(stage));
-      previousSiblings = siblings.filter(node => !node.inert);
-      for (const node of previousSiblings) node.inert = true;
-      document.body.classList.add('homestream-cinema');
-      reopen.hidden = true;
-      stage.focus({preventScroll: true});
-      updateState();
-      reveal();
-    }
-    function showDetails() {
-      cinema = false;
-      if (help.open) help.close();
-      clearTimeout(hideTimer);
-      const exit = document.fullscreenElement === stage
-        ? document.exitFullscreen().catch(() => {}) : Promise.resolve();
-      for (const node of previousSiblings) node.inert = false;
-      document.body.classList.remove('homestream-cinema');
-      toolbar.hidden = true;
-      message.hidden = true;
-      reopen.hidden = false;
-      exit.then(() => reopen.focus());
-    }
-
     function handleKeys(event) {
       if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       const infoKey = event.key === 'Info' || event.keyCode === 457 ||
@@ -476,23 +450,17 @@ addEventListener('DOMContentLoaded', function () {
         if (!event.repeat) toggleHelp(true);
         return;
       }
-      if (!cinema) {
-        if ((event.key === 'Enter' || event.keyCode === 13) && document.activeElement === reopen) {
-          event.preventDefault();
-          if (!event.repeat) enableCinema();
-        }
-        return;
-      }
       const key = ({13:'Enter',37:'ArrowLeft',38:'ArrowUp',39:'ArrowRight',40:'ArrowDown'})[event.keyCode] || event.key;
       if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', ' '].includes(key)) return;
       const focused = document.activeElement;
+      const available = choices.filter(control => control.getClientRects().length);
       if (focused === progress && (key === 'Enter' || key === ' ')) {
         event.preventDefault();
         event.stopPropagation();
         play.focus();
         return;
       }
-      if (choices.includes(focused) && (key === 'Enter' || key === ' ')) {
+      if (available.includes(focused) && (key === 'Enter' || key === ' ')) {
         event.preventDefault();
         event.stopPropagation();
         if (!event.repeat) focused.click();
@@ -505,18 +473,22 @@ addEventListener('DOMContentLoaded', function () {
         (focused === progress || progress.hidden ? play : progress).focus();
         clearTimeout(hideTimer);
       } else if (key === 'ArrowUp') {
-        if (choices.includes(focused) && !progress.hidden) {
+        if (buttons.contains(focused) && !progress.hidden) {
           progress.focus();
+          return;
+        }
+        if (focused === stage && !document.fullscreenElement) {
+          back.focus();
           return;
         }
         stage.focus({preventScroll: true});
         if (playing()) toolbar.hidden = true;
       } else if (key === 'ArrowLeft' || key === 'ArrowRight') {
         const step = key === 'ArrowLeft' ? -1 : 1;
-        const index = choices.indexOf(focused);
+        const index = available.indexOf(focused);
         if (focused === progress) seek(Math.max(30, duration() * .05) * step);
         else if (index < 0) seek(10 * step);
-        else choices[(index + step + choices.length) % choices.length].focus();
+        else available[(index + step + available.length) % available.length].focus();
         reveal();
       } else if (!event.repeat) {
         togglePlayback();
@@ -543,11 +515,11 @@ addEventListener('DOMContentLoaded', function () {
       '<dt>Flèches</dt><dd>Choisir un bouton ou avancer de 10 s</dd>' +
       '<dt>OK</dt><dd>Lecture ou pause</dd>' +
       '<dt>Bas</dt><dd>Choisir la barre. Gauche et droite avancent par grands sauts</dd>' +
-      '<dt>Haut</dt><dd>Masquer la barre</dd>' +
+      '<dt>Haut</dt><dd>Revenir à la vidéo ou atteindre la barre du haut</dd>' +
       '<dt>Retour</dt><dd>Revenir à la liste</dd>' +
       '<dt>Bleu · Info</dt><dd>Afficher cette aide</dd></dl>' +
       '<button type="button">Fermer</button>';
-    document.body.append(help);
+    stage.append(help);
     const helpClose = help.querySelector('button');
     let beforeHelp;
     function toggleHelp(open) {
@@ -566,23 +538,27 @@ addEventListener('DOMContentLoaded', function () {
     const play = button('Lecture', 'play', togglePlayback);
     const forward = button('+10 s', 'forward', () => seek(10));
     const full = button('Plein écran', 'fullscreen', toggleFullscreen);
-    const details = button('Détails', 'details', showDetails);
-    const choices = [back, rewind, play, forward, full, details];
-    const names = ['back', 'rewind', 'play', 'forward', 'fullscreen', 'details'];
+    const choices = [back, rewind, play, forward, full];
+    const names = ['back', 'rewind', 'play', 'forward', 'fullscreen'];
     for (const [index, name] of names.entries()) choices[index].dataset.control = name;
-    const reopen = button('Mode salon', 'play', enableCinema);
-    reopen.className = 'salon-reopen';
-    stage.before(reopen);
     stage.tabIndex = 0;
     stage.setAttribute('aria-label', 'Lecteur vidéo en mode salon');
-    buttons.append(...choices);
-    toolbar.append(caption, timeline, buttons);
-    stage.append(toolbar, message);
+    buttons.append(rewind, play, forward);
+    playerBar.append(back, caption, full);
+    toolbar.append(timeline, buttons);
+    stage.append(playerBar, toolbar, message);
+    for (const node of contents.children) {
+      if (node!==stage && !node.contains(stage)) node.inert = true;
+    }
+    document.body.classList.add('homestream-cinema');
     stage.addEventListener('pointermove', reveal);
     toolbar.addEventListener('focusin', () => clearTimeout(hideTimer));
     toolbar.addEventListener('focusout', () => requestAnimationFrame(reveal));
     document.addEventListener('keydown', handleKeys, true);
-    document.addEventListener('fullscreenchange', updateState);
+    document.addEventListener('fullscreenchange', () => {
+      stage.focus({preventScroll:true});
+      updateState();
+    });
     for (const event of ['play', 'pause', 'loadedmetadata', 'durationchange']) withMediaEvent(event, updateState);
     withMediaEvent('loadedmetadata', pinQuality);
     withMediaEvent('playing', pinQuality);
@@ -609,8 +585,10 @@ addEventListener('DOMContentLoaded', function () {
       if (!previewing) syncTimeline();
       updateTimes();
     });
-    withMediaEvent('error', () => { if (cinema) showMessage('Vidéo indisponible. Ouvre Détails pour consulter le lecteur.'); });
-    enableCinema();
+    withMediaEvent('error', () => showMessage('Vidéo indisponible. Réessaie ou utilise Retour.'));
+    stage.focus({preventScroll:true});
+    updateState();
+    reveal();
     if (!playing()) playVideo();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, {once: true});

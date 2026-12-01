@@ -56,3 +56,5 @@ Dans le lecteur Twitch, **Plein écran** ou **F** bascule de la vidéo avec le c
 **Prime Video** ouvre l’application native du Hisense. Depuis l’accueil, Vert sélectionne Free TV. Bas sélectionne Prime Video et OK l’ouvre.
 
 Le chat Twitch affiche automatiquement les emotes 7TV, BetterTTV et FrankerFaceZ. Les favoris du salon sont ajoutés lors de la première ouverture sur un navigateur du réseau local.
+
+Le lecteur YouTube affiche le titre, **Retour** et **Plein écran** en haut. La barre du bas garde **Lecture** et les commandes de déplacement. L’en-tête Invidious et les commandes de compte restent hors de l’écran de lecture.

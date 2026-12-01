@@ -205,8 +205,9 @@ try {
 try {
   const { page, errors } = await open(browser, YT + '/watch?v=dQw4w9WgXcQ&quality_dash=1080');
   await page.waitForSelector('.salon-toolbar', { timeout: 20000 });
-  const buttons = await page.$$eval('.salon-buttons button', nodes => nodes.map(node => node.dataset.control));
-  check('YouTube lecteur : barre complète', buttons.join(',') === 'back,rewind,play,forward,fullscreen,details', buttons.join(','));
+  const buttons = await page.$$eval('#player-container button[data-control]', nodes => nodes.map(node => node.dataset.control));
+  check('YouTube lecteur : barre épurée', buttons.join(',') === 'back,fullscreen,rewind,play,forward', buttons.join(','));
+  check('YouTube lecteur : compte masqué', await page.evaluate(() => [...document.querySelectorAll('.navbar,.user-field')].every(node => !node.getClientRects().length)));
   check('YouTube lecteur : mode salon actif', await page.evaluate(() => document.body.classList.contains('homestream-cinema')));
   check('YouTube lecteur : temps affichés', await page.$$eval('.salon-time', nodes => nodes.every(node => /^\d+:\d\d/.test(node.textContent))));
 

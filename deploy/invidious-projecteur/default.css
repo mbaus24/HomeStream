@@ -1197,3 +1197,52 @@ dialog.homestream-help button {
   width: .9rem; height: .9rem; border: 0; border-radius: 50%; background: #e7fff9;
 }
 .salon-seek:focus-visible { outline: 3px solid #ffdb64; outline-offset: 3px; }
+
+/* Écran de lecture épuré, dans la continuité du lecteur Twitch. */
+.homestream-player-page :is(.navbar,.btm-nav,footer) { display:none !important; }
+.homestream-cinema #player-container { --watch-bar: clamp(3rem, 6vh, 4rem); background:#0e0b15; }
+.homestream-cinema #player-container > .video-js {
+  height:calc(100% - var(--watch-bar));
+  margin-top:var(--watch-bar);
+}
+.homestream-cinema #player-container:fullscreen > .video-js { height:100%;margin-top:0; }
+.salon-player-bar {
+  position:absolute; z-index:31; inset:0 0 auto; box-sizing:border-box;
+  min-height:var(--watch-bar); display:flex; align-items:center; gap:1rem;
+  padding:.45rem clamp(.8rem,2.4vw,2rem); background:#171223; color:#f6f3ff;
+}
+.salon-player-bar .salon-caption {
+  flex:1; min-width:0; margin:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  font:650 clamp(.96rem,1.45vw,1.35rem)/1.2 system-ui,sans-serif;
+}
+.salon-player-bar button,.salon-toolbar .salon-buttons button {
+  display:inline-flex; flex-direction:row; align-items:center; justify-content:center;
+  gap:.45rem; min-height:2.55rem; padding:.45rem .8rem; border:1px solid #73648d;
+  border-radius:.6rem; color:#f6f3ff; background:#242036; font:650 .9rem system-ui,sans-serif;
+  white-space:nowrap; cursor:pointer;
+}
+.salon-player-bar button:hover,.salon-toolbar .salon-buttons button:hover { background:#40345a; }
+.salon-player-bar button:focus-visible,.salon-toolbar .salon-buttons button:focus-visible {
+  outline:3px solid #ffe080!important; outline-offset:3px;
+}
+.salon-toolbar {
+  gap:.6rem; padding:2.2rem clamp(.8rem,2.4vw,2rem) .85rem;
+  background:linear-gradient(transparent,#171223f2 60%);
+}
+.salon-toolbar .salon-buttons { display:flex;justify-content:center;flex-wrap:wrap;width:auto;gap:.65rem; }
+.salon-toolbar .salon-buttons [data-control=play] { background:#73cfdf;color:#101620;border-color:#73cfdf; }
+.salon-toolbar .salon-seek {
+  background:linear-gradient(90deg,#9ddcf3 0 var(--played,0%),#423952 var(--played,0%) 100%) center / 100% .42rem no-repeat;
+}
+.salon-message { top:calc(var(--watch-bar) + .65rem); background:#242036; }
+#player-container:fullscreen .salon-player-bar {
+  inset:0 0 auto auto; min-height:0; padding:.6rem; background:transparent;
+}
+#player-container:fullscreen .salon-player-bar :is(.salon-caption,[data-control=back]) { display:none; }
+#player-container:fullscreen .salon-player-bar [data-control=fullscreen]:not(:focus-visible):not(:hover) { opacity:0; }
+#player-container .homestream-help { position:fixed; z-index:40; }
+@media(max-width:480px) {
+  .salon-player-bar { gap:.45rem; }
+  .salon-player-bar button { padding:.42rem .52rem; }
+  .salon-player-bar .salon-icon { display:none; }
+}
