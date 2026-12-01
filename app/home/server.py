@@ -8,6 +8,7 @@ import catalog
 import playback
 import service_health
 import youtube_share
+import twitch_chat
 import youtube_subscriptions
 import socket
 import shutil
@@ -73,7 +74,11 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
     def log_request(self, code="-", size="-"):
         path = urlsplit(self.path).path
-        known = path in STATIC or path in APPS or path in (SALON_ROUTE, youtube_subscriptions.ROUTE,
+        if path.startswith(twitch_chat.IMAGES):
+            path = twitch_chat.IMAGES
+        elif path.startswith(twitch_chat.EMOTES):
+            path = twitch_chat.EMOTES
+        known = path in STATIC or path in APPS or path in (SALON_ROUTE, youtube_subscriptions.ROUTE, twitch_chat.EMOTES, twitch_chat.IMAGES, twitch_chat.FAVORITES,
             "/", "/health", "/api/services/status", "/envoyer", *SHARE_ROUTES, "/api/jellyfin/catalog", "/api/jellyfin/series",
             "/api/jellyfin/start", "/api/jellyfin/poll", "/api/jellyfin/logout",
             "/api/jellyfin/prepare", "/api/jellyfin/progress",
@@ -169,7 +174,43 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return
         self.json_response(200, report, cors_origin=origin)
 
+    def twitch_request(self, path):
+        origin = self.headers.get("Origin")
+        if not youtube_share.local(self.client_address[0]) or origin not in (None, twitch_chat.ORIGIN):
+            self.send_error(403)
+            return
+        if path == twitch_chat.FAVORITES:
+            self.json_response(200, {"favorites": twitch_chat.favorites(SHARE_PATH)}, cors_origin=origin)
+            return
+        if path.startswith(twitch_chat.EMOTES):
+            channel = path[len(twitch_chat.EMOTES):]
+            if not twitch_chat.LOGIN.fullmatch(channel):
+                self.send_error(404)
+                return
+            self.json_response(200, {"emotes": twitch_chat.get_emotes(channel)}, cors_origin=origin)
+            return
+        provider, _, image_id = path[len(twitch_chat.IMAGES):].partition("/")
+        try:
+            image = twitch_chat.image(provider, image_id)
+        except OSError:
+            image = None
+        if not image:
+            self.send_error(404)
+            return
+        mime, payload = image
+        self.send_response(200)
+        self.send_header("Content-Type", mime)
+        self.send_header("Content-Length", str(len(payload)))
+        self.send_header("Cache-Control", "public, max-age=86400")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.end_headers()
+        self.wfile.write(payload)
+
     def do_GET(self):
+        path = urlsplit(self.path).path
+        if path == twitch_chat.FAVORITES or path.startswith((twitch_chat.EMOTES, twitch_chat.IMAGES)):
+            self.twitch_request(path)
+            return
         if self.path == youtube_subscriptions.ROUTE:
             self.subscriptions_request()
             return

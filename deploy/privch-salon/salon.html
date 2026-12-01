@@ -89,6 +89,16 @@ const gallery = document.querySelector('#channels');
 const namePattern = /^[a-z0-9_]{1,25}$/;
 const params = new URLSearchParams(location.search);
 const channel = (params.get('chaine') || '').toLowerCase();
+const twitchRelay = 'http://192.168.1.10:8772/api/twitch/';
+async function homeData(endpoint, timeout) {
+  const controller = new AbortController();
+  const clock = setTimeout(()=>controller.abort(),timeout);
+  try {
+    const response = await fetch(twitchRelay+endpoint,{credentials:'omit',signal:controller.signal});
+    return response.ok ? await response.json() : null;
+  } catch { return null; }
+  finally { clearTimeout(clock); }
+}
 const landing = '/salon.html?v=favoris';
 const rememberedQuery = (params.get('q') || '').slice(0,40);
 const withQuery = (url,query) => query ? url+'&q='+encodeURIComponent(query) : url;
@@ -127,6 +137,9 @@ if (namePattern.test(channel)) {
   watch.hidden = false;
   title.textContent = channel;
   let observer;
+  let chatObserver;
+  let currentChat;
+  const emoteCatalog = homeData('emotes/'+channel,12000);
   let nativeFullscreen = false;
   const frameStyle = `
     html,body,#root { width:100%;height:100%;margin:0;overflow:hidden;background:#0e0b15; }
@@ -137,6 +150,7 @@ if (namePattern.test(channel)) {
     .hs-panel { display:grid!important;grid-template-columns:minmax(0,1fr) clamp(16rem,26vw,29rem);gap:0!important;height:100%;width:100%; }
     .hs-video-column,.hs-chat { width:100%!important;height:100%!important;min-width:0;min-height:0;margin:0; }
     .hs-video-column > video { display:block;width:100%!important;height:100%!important;object-fit:contain;background:#000; }
+    .hs-chat .hs-emote { display:inline-block; height:1.55em; width:auto; vertical-align:middle; object-fit:contain; }
     .hs-chat > div { box-sizing:border-box;width:100%!important;height:100%!important;max-height:none;resize:none;border-radius:0; }
     .hs-wrapper > :not(.hs-panel) { display:none!important; }
     .hs-only .hs-panel { grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr); }
@@ -188,10 +202,74 @@ if (namePattern.test(channel)) {
       if (watch.classList.contains('video-only')) { setVideoOnly(false); full.focus(); }
     }
   });
+  async function attachEmotes(messages, doc) {
+    chatObserver?.disconnect();
+    currentChat = messages;
+    const result = await emoteCatalog;
+    if (messages!==currentChat || !result?.emotes) return;
+    const emotes = new Map(Object.entries(result.emotes));
+    if (!emotes.size) return;
+    const seen = new WeakSet();
+    function decorate(message) {
+      // Privch has one span for the name and a separate span for message fragments.
+      const content = message.lastElementChild;
+      if (content?.tagName!=='SPAN' || content===message.firstElementChild) return;
+      const walker = doc.createTreeWalker(content,NodeFilter.SHOW_TEXT);
+      const texts = [];
+      while(walker.nextNode()) texts.push(walker.currentNode);
+      for (const node of texts) {
+        if (seen.has(node) || node.parentElement.closest('a,code,script,style')) continue;
+        seen.add(node);
+        const words = node.textContent.split(/(\s+)/);
+        if (!words.some(word=>emotes.has(word))) continue;
+        const fragment = doc.createDocumentFragment();
+        for (const word of words) {
+          const emote = emotes.get(word);
+          if (!emote) {
+            const text = doc.createTextNode(word);
+            seen.add(text);
+            fragment.append(text);
+            continue;
+          }
+          const icon = doc.createElement('img');
+          icon.className = 'hs-emote';
+          icon.alt = word;
+          icon.title = word;
+          icon.dataset.provider = emote.provider;
+          icon.decoding = 'async';
+          icon.addEventListener('error',()=>{
+            const fallback = doc.createTextNode(word);
+            seen.add(fallback);
+            icon.replaceWith(fallback);
+          },{once:true});
+          icon.src = twitchRelay+'emote-image/'+encodeURIComponent(emote.provider)+'/'+encodeURIComponent(emote.id);
+          fragment.append(icon);
+        }
+        node.replaceWith(fragment);
+      }
+    }
+    [...messages.children].slice(-60).forEach(decorate);
+    chatObserver = new MutationObserver(records=>{
+      const pending = new Set();
+      for (const record of records) {
+        if (record.target===messages) {
+          for (const node of record.addedNodes) if (node.nodeType===1) pending.add(node);
+        } else {
+          let row = record.target.nodeType===1 ? record.target : record.target.parentElement;
+          while (row?.parentElement && row.parentElement!==messages) row=row.parentElement;
+          if (row?.parentElement===messages) pending.add(row);
+        }
+      }
+      pending.forEach(decorate);
+    });
+    chatObserver.observe(messages,{childList:true,subtree:true,characterData:true});
+  }
   frame.addEventListener('load',()=>{
     const playerDoc = frame.contentDocument;
     if (!playerDoc) return;
     observer?.disconnect();
+    chatObserver?.disconnect();
+    currentChat = null;
     const style = playerDoc.createElement('style');
     style.textContent=frameStyle;
     playerDoc.head.append(style);
@@ -208,7 +286,11 @@ if (namePattern.test(channel)) {
       wrapper.classList.add('hs-wrapper');
       container.classList.add('hs-container');
       for (const element of panel.children) {
-        if (element!==column && element.querySelector('h2')) element.classList.add('hs-chat');
+        const heading = element===column ? null : element.querySelector('h2');
+        if (!heading) continue;
+        element.classList.add('hs-chat');
+        const messages = heading.nextElementSibling;
+        if (messages && messages!==currentChat) attachEmotes(messages,playerDoc);
       }
       const streamTitle=column.querySelector('.text-lg.font-semibold')?.textContent.trim();
       if (streamTitle && title.textContent!==streamTitle) title.textContent=streamTitle;
@@ -249,6 +331,9 @@ if (namePattern.test(channel)) {
     order[(order.indexOf(document.activeElement) + step + order.length) % order.length].focus();
   });
 } else {
+  initializeFavorites();
+}
+async function initializeFavorites() {
   const addKey = 'homestream.favorite.kamet0';
   let favorites = [];
   try {
@@ -260,6 +345,19 @@ if (namePattern.test(channel)) {
       localStorage.setItem(addKey,'1');
     }
   } catch {}
+  const shared = await homeData('favorites',1600);
+  if (Array.isArray(shared?.favorites) && shared.favorites.length) {
+    try {
+      const key = 'homestream.twitch.favorites.lan';
+      const revision = shared.favorites.join(',');
+      if (localStorage.getItem(key)!==revision) {
+        favorites = [...new Set([...favorites,...shared.favorites]
+          .filter(name=>typeof name==='string').map(name=>name.toLowerCase()).filter(name=>namePattern.test(name)))];
+        localStorage.setItem('favorites',JSON.stringify(favorites));
+        localStorage.setItem(key,revision);
+      }
+    } catch {}
+  }
   const logins = [...new Set(favorites.filter(x=>typeof x==='string')
     .map(x=>x.toLowerCase()).filter(x=>namePattern.test(x)))];
   const last = params.get('retour');

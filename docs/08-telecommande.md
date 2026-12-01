@@ -54,3 +54,5 @@ Dans YouTube, **Abonnements** est accessible sans connexion depuis le réseau lo
 Dans le lecteur Twitch, **Plein écran** ou **F** bascule de la vidéo avec le chat et le titre à la vidéo seule. **Retour** réaffiche le chat avant de revenir aux favoris. Dans YouTube, **Bas** sélectionne la barre et **Gauche/Droite** avancent par grands sauts. Au pointeur, clique ou fais glisser le curseur vers la position voulue.
 
 **Prime Video** ouvre l’application native du Hisense. Depuis l’accueil, Vert sélectionne Free TV. Bas sélectionne Prime Video et OK l’ouvre.
+
+Le chat Twitch affiche automatiquement les emotes 7TV, BetterTTV et FrankerFaceZ. Les favoris du salon sont ajoutés lors de la première ouverture sur un navigateur du réseau local.

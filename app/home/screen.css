@@ -76,7 +76,34 @@ video { display: block; width: 100%; max-height: 65vh; background: #000; }
 .launcher .tile-jellyfin { --tile-art: url('/art/jellyfin.webp'); --tile-accent: #4ae8ee; }
 .launcher .tile-immich { --tile-art: url('/art/immich.webp'); --tile-accent: #ffa487; }
 .launcher .tile-free-tv { --tile-art: url('/art/free-tv.webp'); --tile-accent: #ffcd68; }
-.launcher .tile-prime-video { --tile-art: radial-gradient(ellipse at 86% 45%, #0879b8, #103f68 55%, #112335 82%); --tile-accent: #69d7ff; }
+.launcher .tile-prime-video {
+  --tile-art: radial-gradient(ellipse at 86% 45%, #0879b8, #103f68 55%, #112335 82%);
+  --tile-accent: #69d7ff;
+  --play-size: clamp(2.1rem, 5vw, 4.8rem);
+  position: relative;
+  padding-inline-end: calc(var(--play-size) + 2rem);
+}
+.launcher .tile-prime-video::before,
+.launcher .tile-prime-video::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: clamp(.85rem, 2vw, 2rem);
+  width: var(--play-size);
+  height: var(--play-size);
+  transform: translateY(-50%);
+  pointer-events: none;
+  box-sizing: border-box;
+}
+.launcher .tile-prime-video::before {
+  border: 2px solid #b9ecff;
+  border-radius: 50%;
+  background: #0e294967;
+}
+.launcher .tile-prime-video::after {
+  background: #e0f8ff;
+  clip-path: polygon(41% 30%, 41% 70%, 69% 50%);
+}
 .launcher .tile-invidious { --tile-art: url('/art/invidious.webp'); --tile-accent: #ff6d75; }
 .launcher .tile-privch { --tile-art: url('/art/privch.webp'); --tile-accent: #cbadff; }
 
